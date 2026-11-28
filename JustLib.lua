@@ -4854,10 +4854,9 @@ local function makeSectionDivider(parentFrame, options, layoutOrder, width)
     local alignment = tostring(options.Alignment or options.Align or "Left"):lower()
     if alignment ~= "center" and alignment ~= "right" then alignment = "left" end
     local accent = options.LineColor or nxAc()
-    local textSize = tonumber(options.TextSize) or 13
-    local titleHeight = title ~= "" and math.max(19, textSize + 6) or 0
-    local lineY = title ~= "" and (titleHeight + 7) or 5
-    local height = math.max(lineY + 7, tonumber(options.Height) or 38)
+    local textSize = tonumber(options.TextSize) or 12
+    local height = math.max(28, tonumber(options.Height) or 32)
+    local availableW = math.max(80, tonumber(width) or 300)
 
     local wrap = Instance.new("Frame")
     wrap.Name = "JLSectionDivider"
@@ -4867,63 +4866,74 @@ local function makeSectionDivider(parentFrame, options, layoutOrder, width)
     wrap.LayoutOrder = layoutOrder or 1
     wrap.Parent = parentFrame
 
-    -- Independent of the panel fill: remains visible with opaque custom backgrounds.
-    local track = Instance.new("Frame")
-    track.Name = "Track"
-    track.Size = UDim2.new(1, 0, 0, 2)
-    track.Position = UDim2.new(0, 0, 0, lineY + 2)
-    track.BackgroundColor3 = C.dim
-    track.BackgroundTransparency = 0.12
-    track.BorderSizePixel = 0
-    track.Parent = wrap
-    corner(1, track)
+    local lineY = math.floor((height - 1) / 2)
+    local lineColor = C.dim
+    local function makeLine(name, x, w)
+        if w <= 2 then return end
+        local line = Instance.new("Frame")
+        line.Name = name
+        line.Position = UDim2.new(0, x, 0, lineY)
+        line.Size = UDim2.new(0, w, 0, 1)
+        line.BackgroundColor3 = lineColor
+        line.BackgroundTransparency = 0.08
+        line.BorderSizePixel = 0
+        line.Parent = wrap
+    end
 
-    if title ~= "" then
-        local maxWidth = math.max(40, (width or 300) - 8)
-        local bounds = TextService:GetTextSize(title, textSize, Enum.Font.GothamBold, Vector2.new(maxWidth - 8, titleHeight))
-        local labelW = math.min(maxWidth - 8, math.max(24, bounds.X + 2))
-        local titleGroup = Instance.new("Frame")
-        titleGroup.Name = "TitleGroup"
-        titleGroup.Size = UDim2.new(0, labelW, 0, titleHeight)
-        titleGroup.BackgroundTransparency = 1
-        titleGroup.Parent = wrap
+    if title == "" then
+        makeLine("Track", 0, availableW)
+        return wrap
+    end
 
-        local label = Instance.new("TextLabel")
-        label.Name = "Title"
-        label.Size = UDim2.new(1, 0, 1, 0)
-        label.BackgroundTransparency = 1
-        label.BorderSizePixel = 0
-        label.Text = title
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = textSize
-        label.TextColor3 = options.Color or C.txt
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.TextYAlignment = Enum.TextYAlignment.Center
-        label.TextTruncate = Enum.TextTruncate.AtEnd
-        label.Parent = titleGroup
+    local maxTextW = math.max(36, availableW - 42)
+    local bounds = TextService:GetTextSize(title, textSize, Enum.Font.GothamBold, Vector2.new(maxTextW, height))
+    local labelW = math.min(maxTextW, math.max(20, bounds.X + 2))
+    local dotSize, gap, lineGap = 5, 9, 12
+    local groupW = dotSize + gap + labelW
+    local groupX
+    if alignment == "center" then
+        groupX = math.floor((availableW - groupW) / 2)
+    elseif alignment == "right" then
+        groupX = availableW - groupW
+    else
+        groupX = 0
+    end
+    groupX = math.max(0, groupX)
 
-        local accentBar = Instance.new("Frame")
-        accentBar.Name = "Accent"
-        accentBar.Size = UDim2.new(0, math.min(48, labelW), 0, 3)
-        accentBar.Position = UDim2.new(0, 0, 0, lineY)
-        accentBar.BackgroundColor3 = accent
-        accentBar.BorderSizePixel = 0
-        accentBar.Parent = wrap
-        corner(2, accentBar)
+    local dot = Instance.new("Frame")
+    dot.Name = "AccentDot"
+    dot.Size = UDim2.new(0, dotSize, 0, dotSize)
+    dot.Position = UDim2.new(0, groupX, 0, math.floor((height - dotSize) / 2))
+    dot.BackgroundColor3 = accent
+    dot.BorderSizePixel = 0
+    dot.Parent = wrap
+    corner(1, dot)
 
-        if alignment == "center" then
-            titleGroup.AnchorPoint = Vector2.new(0.5, 0)
-            titleGroup.Position = UDim2.new(0.5, 0, 0, 0)
-            accentBar.AnchorPoint = Vector2.new(0.5, 0)
-            accentBar.Position = UDim2.new(0.5, 0, 0, lineY)
-        elseif alignment == "right" then
-            titleGroup.AnchorPoint = Vector2.new(1, 0)
-            titleGroup.Position = UDim2.new(1, 0, 0, 0)
-            accentBar.AnchorPoint = Vector2.new(1, 0)
-            accentBar.Position = UDim2.new(1, 0, 0, lineY)
-        else
-            titleGroup.Position = UDim2.new(0, 0, 0, 0)
-        end
+    local label = Instance.new("TextLabel")
+    label.Name = "Title"
+    label.Position = UDim2.new(0, groupX + dotSize + gap, 0, 0)
+    label.Size = UDim2.new(0, labelW, 1, 0)
+    label.BackgroundTransparency = 1
+    label.BorderSizePixel = 0
+    label.Text = title
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = textSize
+    label.TextColor3 = options.Color or C.txt
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.Parent = wrap
+
+    if alignment == "center" then
+        local leftW = groupX - lineGap
+        local rightX = groupX + groupW + lineGap
+        makeLine("LeftTrack", 0, leftW)
+        makeLine("RightTrack", rightX, availableW - rightX)
+    elseif alignment == "right" then
+        makeLine("Track", 0, math.max(0, groupX - lineGap))
+    else
+        local rightX = groupW + lineGap
+        makeLine("Track", rightX, availableW - rightX)
     end
     return wrap
 end
