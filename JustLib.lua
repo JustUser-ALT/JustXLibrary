@@ -6345,8 +6345,6 @@ function JL:Window(opts)
         else
             -- A repeated sync must not snap the active animation to its end state.
             navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
-            navFrame.Size = UDim2.new(0,railWidth,0,open and 32 or 0)
-            navFrame.Position = UDim2.new(0,railX,0,43)
         end
         toolsDot.Visible = open
         toolsDivider.Visible = open
