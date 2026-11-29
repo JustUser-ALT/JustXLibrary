@@ -6287,7 +6287,7 @@ function JL:Window(opts)
     local baseTabPos = TABPOS
     local function setToolsRail(open)
         local navFrame = JL._secondaryNavFrame
-        open = open == true and (tonumber(JL._secondaryPageCount) or 0) > 0
+        open = open == true
         if not navFrame then return end
         if toolsRailOpen == open then return end
         toolsRailOpen = open
@@ -6297,7 +6297,7 @@ function JL:Window(opts)
         navFrame.Parent = topBar
         navFrame.Position = UDim2.new(0,railX,0,44)
         navFrame.Size = UDim2.new(0,railWidth,0,30)
-        navFrame.Visible = open
+        navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
         navFrame.ZIndex = 84
         toolsDot.Visible = open
         toolsDivider.Visible = open
