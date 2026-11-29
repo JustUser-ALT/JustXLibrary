@@ -56,7 +56,7 @@ Icon loading is always enabled. `LoadIcons` is unsupported and ignored.
 
 ### Secondary UI pages
 
-Use secondary pages for interfaces that should not appear as regular Sidebar tabs (for example Preview, Membership, or other utility pages). They share one dedicated workspace and a compact page switcher above the content.
+Use secondary pages for interfaces that should not appear as regular Sidebar tabs (for example Preview, Membership, or utility pages). The library provides a built-in **More** menu in the main content header. It appears automatically when the first secondary page is registered and lists every registered page; no separate menu or Sidebar tab needs to be created.
 
 ```lua
 local PreviewPage = Window:Secondary({
@@ -71,6 +71,7 @@ local PreviewPage = Window:Secondary({
     end
 })
 
+-- The page is automatically added to the built-in More menu.
 Window:OpenSecondary("Preview")
 -- or:
 PreviewPage:Select()
@@ -79,11 +80,11 @@ PreviewPage:Select()
 Window:CloseSecondary()
 ```
 
-- `Secondary({Name, Title, Icon, Content})` registers a secondary page. `Content(container, page)` is called once when the page is created.
+- `Secondary({Name, Title, Icon, Content})` registers a page in the built-in menu. `Content(container, page)` is called once when the page is created.
 - The returned page object exposes `Frame`, `Name`, `Select()`, `IsSelected()`, and `Remove()`.
 - `OpenSecondary(name)`, `GetSecondary(name)`, and `CloseSecondary()` manage registered pages.
-- Secondary pages are not regular tabs and never add entries to the main Sidebar.
-- The switcher's back control returns to the main tab that was active before entering the secondary workspace.
+- The menu is part of the main library UI, appears automatically when pages exist, and never adds entries to the regular Sidebar.
+- The page workspace includes a back control that returns to the main tab that was active before entering it.
 
 ## 3. Tabs and layout
 
