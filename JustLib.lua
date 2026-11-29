@@ -10040,221 +10040,226 @@ function JL:Window(opts)
     -- Home is created first and selected as the startup tab.
     Win:HomeTab(type(opts.HomeTab) == "table" and opts.HomeTab or nil)
     Win:Settings()
-    -- Membership is an internal library page, not a separate ScreenGui or popup.
-    local subTab = Win:Tab({Name = "Subscriptions", Icon = "gem", Hidden = true, Tooltip = "Membership"})
-    local subFrame = subTab.Frame
-    local subHeader = Instance.new("Frame")
-    subHeader.Name = "JLSubscriptionHeader"
-    subHeader.Size = UDim2.new(1,0,0,48)
-    subHeader.BackgroundTransparency = 1
-    subHeader.Parent = subFrame
-    local backBtn = Instance.new("TextButton")
-    backBtn.Name = "JLSubscriptionBack"
-    backBtn.Size = UDim2.new(0,30,0,30)
-    backBtn.Position = UDim2.new(0,0,0,7)
-    backBtn.BackgroundColor3 = C.panel
-    backBtn.BorderSizePixel = 0
-    backBtn.AutoButtonColor = false
-    backBtn.Text = "‹"
-    backBtn.Font = GB
-    backBtn.TextSize = 22
-    backBtn.TextColor3 = C.txt
-    backBtn.Parent = subHeader
-    corner(8,backBtn); stroke(C.border,1,backBtn)
-    local subEyebrow = newTxt({Parent=subHeader,Text="ACCOUNT",Font=GB,Size=9,Color=ACCENTS[1],Sz=UDim2.new(1,-46,0,12),Pos=UDim2.new(0,42,0,3)})
-    local subTitle = newTxt({Parent=subHeader,Text="Membership",Font=GB,Size=19,Color=C.txt,Sz=UDim2.new(1,-46,0,24),Pos=UDim2.new(0,42,0,15)})
-    local subStatus = Instance.new("Frame")
-    subStatus.Name = "JLSubscriptionStatus"
-    subStatus.Size = UDim2.new(1,0,0,54)
-    subStatus.Position = UDim2.new(0,0,0,52)
-    subStatus.BackgroundColor3 = C.pHdr
-    subStatus.BorderSizePixel = 0
-    subStatus.Parent = subFrame
-    corner(9,subStatus); stroke(C.border,1,subStatus)
-    local statusDot = Instance.new("Frame")
-    statusDot.Size = UDim2.new(0,7,0,7)
-    statusDot.Position = UDim2.new(0,14,0,15)
-    statusDot.BackgroundColor3 = ACCENTS[1]
-    statusDot.BorderSizePixel = 0
-    statusDot.Parent = subStatus
-    corner(4,statusDot)
-    local statusTitle = newTxt({Parent=subStatus,Text="Current plan",Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(1,-38,0,13),Pos=UDim2.new(0,29,0,7)})
-    local statusValue = newTxt({Parent=subStatus,Text="Free",Font=GB,Size=13,Color=C.txt,Sz=UDim2.new(1,-38,0,18),Pos=UDim2.new(0,29,0,24)})
-    local planScroll = Instance.new("ScrollingFrame")
-    planScroll.Name = "JLSubscriptionPlans"
-    planScroll.Size = UDim2.new(1,0,1,-116)
-    planScroll.Position = UDim2.new(0,0,0,116)
-    planScroll.BackgroundTransparency = 1
-    planScroll.BorderSizePixel = 0
-    planScroll.ScrollBarThickness = 3
-    planScroll.ScrollBarImageColor3 = C.border
-    planScroll.ScrollingDirection = Enum.ScrollingDirection.Y
-    planScroll.CanvasSize = UDim2.new(0,0,0,0)
-    planScroll.Parent = subFrame
-    local planLayout = Instance.new("UIListLayout")
-    planLayout.Padding = UDim.new(0,9)
-    planLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    planLayout.Parent = planScroll
-    pad(2,2,2,6,planScroll)
-    planLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        planScroll.CanvasSize = UDim2.new(0,0,0,planLayout.AbsoluteContentSize.Y + 8)
-    end)
-    local previousSubscriptionTab
-    local function returnFromSubscriptions()
-        if previousSubscriptionTab and tabFrames[previousSubscriptionTab] then
-            switchToTab(previousSubscriptionTab)
-        else
-            for id,ui in pairs(tabUI) do
-                if id ~= subTab.Id and ui.btn.Visible then switchToTab(id); break end
-            end
-        end
-    end
-    backBtn.MouseButton1Click:Connect(returnFromSubscriptions)
-    local function buildSubscriptionPage()
-        for _,child in ipairs(planScroll:GetChildren()) do
-            if child ~= planLayout and not child:IsA("UIPadding") then child:Destroy() end
-        end
-        local info = JL:GetSubscriptionInfo()
-        statusValue.Text = info.Name .. (info.TimeText and ("   ·   " .. info.TimeText) or "")
-        local freeCfg = type(SUB.opts.Free) == "table" and SUB.opts.Free or {}
-        local plans = {{
-            Name = SUB.opts.FreeName or freeCfg.Name or "Free",
-            Description = freeCfg.Description or SUB.opts.FreeDescription or "Core library features, available to everyone.",
-            Perks = freeCfg.Perks or SUB.opts.FreePerks,
-            IsFree = true
-        }}
-        for _,tier in ipairs(SUB.order) do plans[#plans + 1] = tier end
-        for index,tier in ipairs(plans) do
-            local isFree = tier.IsFree == true
-            local color = isFree and C.dim or (tier.Color or ACCENTS[((index - 2) % #ACCENTS) + 1])
-            local active = not isFree and info.Name == tier.Name
-            local included = not isFree and not active and JL:HasTier(tier.Name)
-            local card = Instance.new("Frame")
-            card.Name = isFree and "FreePlan" or ("Plan_" .. tostring(tier.Name))
-            card.Size = UDim2.new(1,-4,0,154)
-            card.BackgroundColor3 = C.pHdr
-            card.BorderSizePixel = 0
-            card.LayoutOrder = index
-            card.Parent = planScroll
-            corner(10,card)
-            local cardStroke = stroke(active and color or C.border,active and 2 or 1,card)
-            local accent = Instance.new("Frame")
-            accent.Size = UDim2.new(0,3,1,-20)
-            accent.Position = UDim2.new(0,0,0,10)
-            accent.BackgroundColor3 = color
-            accent.BorderSizePixel = 0
-            accent.Parent = card
-            corner(2,accent)
-            local name = newTxt({Parent=card,Text=tostring(tier.Name or "Plan"),Font=GB,Size=15,Color=isFree and C.txt or color,Sz=UDim2.new(1,-150,0,21),Pos=UDim2.new(0,14,0,11)})
-            local tagline = tier.Tagline
-            if tagline and tagline ~= "" then
-                newTxt({Parent=card,Text=tostring(tagline),Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(1,-150,0,14),Pos=UDim2.new(0,14,0,34)})
-            end
-            local description = tier.Description
-            if tier.Perks then
-                local perkLines = {}
-                for _,perk in ipairs(tier.Perks) do perkLines[#perkLines + 1] = "• " .. tostring(perk) end
-                description = table.concat(perkLines,"\n")
-            end
-            if isFree and not description then description = "Core library features, available to everyone." end
-            if description and description ~= "" then
-                local desc = newTxt({Parent=card,Text=tostring(description),Font=GM,Size=10,Color=C.txt,Wrap=true,Sz=UDim2.new(1,-170,0,48),Pos=UDim2.new(0,14,0,55)})
-                desc.TextYAlignment = Enum.TextYAlignment.Top
-            end
-            local action = Instance.new("Frame")
-            action.Name = "PlanAction"
-            action.Size = UDim2.new(0,128,0,58)
-            action.Position = UDim2.new(1,-140,0,48)
-            action.BackgroundTransparency = 1
-            action.Parent = card
-            local function actionButton(label,callback,primary)
-                local button = Instance.new("TextButton")
-                button.Size = UDim2.new(1,0,0,30)
-                button.Position = UDim2.new(0,0,0,14)
-                button.BackgroundColor3 = primary and color or C.btnBg
-                button.BorderSizePixel = 0
-                button.AutoButtonColor = false
-                button.Text = label
-                button.Font = GB
-                button.TextSize = 10
-                button.TextColor3 = primary and Color3.new(1,1,1) or C.txt
-                button.Parent = action
-                corner(7,button)
-                if primary then button:SetAttribute("JLNoRepaint",true) else stroke(C.border,1,button) end
-                button.MouseButton1Click:Connect(callback)
-                return button
-            end
-            if isFree then
-                newTxt({Parent=action,Text=info.Name == tier.Name and "YOUR PLAN" or "INCLUDED",Font=GB,Size=9,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,20)})
-            elseif active then
-                newTxt({Parent=action,Text="ACTIVE",Font=GB,Size=10,Color=C.fpsGrn,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,0)})
-                actionButton("Deactivate",function()
-                    if confirmDialog("Deactivate " .. tier.Name,"Remove this subscription from this account?",{Danger=true,ConfirmText="Deactivate",CancelText="Cancel"}) then
-                        JL:DeactivateSubscription()
-                    end
-                end,false)
-            elseif included then
-                newTxt({Parent=action,Text="INCLUDED",Font=GB,Size=10,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,20)})
+    -- Keep the subscription page in its own Lua function to avoid exhausting
+    -- JL:Window() local registers (Luau/Lua has a 200-register function limit).
+    local function buildSubscriptionUi()
+        -- Membership is an internal library page, not a separate ScreenGui or popup.
+        local subTab = Win:Tab({Name = "Subscriptions", Icon = "gem", Hidden = true, Tooltip = "Membership"})
+        local subFrame = subTab.Frame
+        local subHeader = Instance.new("Frame")
+        subHeader.Name = "JLSubscriptionHeader"
+        subHeader.Size = UDim2.new(1,0,0,48)
+        subHeader.BackgroundTransparency = 1
+        subHeader.Parent = subFrame
+        local backBtn = Instance.new("TextButton")
+        backBtn.Name = "JLSubscriptionBack"
+        backBtn.Size = UDim2.new(0,30,0,30)
+        backBtn.Position = UDim2.new(0,0,0,7)
+        backBtn.BackgroundColor3 = C.panel
+        backBtn.BorderSizePixel = 0
+        backBtn.AutoButtonColor = false
+        backBtn.Text = "‹"
+        backBtn.Font = GB
+        backBtn.TextSize = 22
+        backBtn.TextColor3 = C.txt
+        backBtn.Parent = subHeader
+        corner(8,backBtn); stroke(C.border,1,backBtn)
+        local subEyebrow = newTxt({Parent=subHeader,Text="ACCOUNT",Font=GB,Size=9,Color=ACCENTS[1],Sz=UDim2.new(1,-46,0,12),Pos=UDim2.new(0,42,0,3)})
+        local subTitle = newTxt({Parent=subHeader,Text="Membership",Font=GB,Size=19,Color=C.txt,Sz=UDim2.new(1,-46,0,24),Pos=UDim2.new(0,42,0,15)})
+        local subStatus = Instance.new("Frame")
+        subStatus.Name = "JLSubscriptionStatus"
+        subStatus.Size = UDim2.new(1,0,0,54)
+        subStatus.Position = UDim2.new(0,0,0,52)
+        subStatus.BackgroundColor3 = C.pHdr
+        subStatus.BorderSizePixel = 0
+        subStatus.Parent = subFrame
+        corner(9,subStatus); stroke(C.border,1,subStatus)
+        local statusDot = Instance.new("Frame")
+        statusDot.Size = UDim2.new(0,7,0,7)
+        statusDot.Position = UDim2.new(0,14,0,15)
+        statusDot.BackgroundColor3 = ACCENTS[1]
+        statusDot.BorderSizePixel = 0
+        statusDot.Parent = subStatus
+        corner(4,statusDot)
+        local statusTitle = newTxt({Parent=subStatus,Text="Current plan",Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(1,-38,0,13),Pos=UDim2.new(0,29,0,7)})
+        local statusValue = newTxt({Parent=subStatus,Text="Free",Font=GB,Size=13,Color=C.txt,Sz=UDim2.new(1,-38,0,18),Pos=UDim2.new(0,29,0,24)})
+        local planScroll = Instance.new("ScrollingFrame")
+        planScroll.Name = "JLSubscriptionPlans"
+        planScroll.Size = UDim2.new(1,0,1,-116)
+        planScroll.Position = UDim2.new(0,0,0,116)
+        planScroll.BackgroundTransparency = 1
+        planScroll.BorderSizePixel = 0
+        planScroll.ScrollBarThickness = 3
+        planScroll.ScrollBarImageColor3 = C.border
+        planScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+        planScroll.CanvasSize = UDim2.new(0,0,0,0)
+        planScroll.Parent = subFrame
+        local planLayout = Instance.new("UIListLayout")
+        planLayout.Padding = UDim.new(0,9)
+        planLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        planLayout.Parent = planScroll
+        pad(2,2,2,6,planScroll)
+        planLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            planScroll.CanvasSize = UDim2.new(0,0,0,planLayout.AbsoluteContentSize.Y + 8)
+        end)
+        local previousSubscriptionTab
+        local function returnFromSubscriptions()
+            if previousSubscriptionTab and tabFrames[previousSubscriptionTab] then
+                switchToTab(previousSubscriptionTab)
             else
-                local function showKeyInput()
-                    for _,obj in ipairs(action:GetChildren()) do obj:Destroy() end
-                    local boxBg = Instance.new("Frame")
-                    boxBg.Size = UDim2.new(1,0,0,28)
-                    boxBg.BackgroundColor3 = C.input
-                    boxBg.BorderSizePixel = 0
-                    boxBg.Parent = action
-                    corner(7,boxBg); stroke(C.border,1,boxBg)
-                    local box = Instance.new("TextBox")
-                    box.Size = UDim2.new(1,-12,1,0)
-                    box.Position = UDim2.new(0,6,0,0)
-                    box.BackgroundTransparency = 1
-                    box.BorderSizePixel = 0
-                    box.ClearTextOnFocus = false
-                    box.PlaceholderText = "Paste your key"
-                    box.PlaceholderColor3 = C.dim
-                    box.Text = ""
-                    box.TextColor3 = C.txt
-                    box.Font = GB
-                    box.TextSize = 10
-                    box.Parent = boxBg
-                    local redeem = Instance.new("TextButton")
-                    redeem.Size = UDim2.new(1,0,0,25)
-                    redeem.Position = UDim2.new(0,0,0,33)
-                    redeem.BackgroundColor3 = color
-                    redeem.BorderSizePixel = 0
-                    redeem.AutoButtonColor = false
-                    redeem.Text = "Redeem key"
-                    redeem.Font = GB
-                    redeem.TextSize = 10
-                    redeem.TextColor3 = Color3.new(1,1,1)
-                    redeem.Parent = action
-                    corner(7,redeem); redeem:SetAttribute("JLNoRepaint",true)
-                    redeem.MouseButton1Click:Connect(function()
-                        local ok,reason = JL:RedeemKey(box.Text,tier.Name)
-                        if ok then
-                            JL:Notify({Title=tier.Name,Desc="Subscription activated",Type="Success",Duration=4})
-                        else
-                            JL:Notify({Title="Subscriptions",Desc=reason or "Invalid key",Type="Error",Duration=4})
-                        end
-                    end)
+                for id,ui in pairs(tabUI) do
+                    if id ~= subTab.Id and ui.btn.Visible then switchToTab(id); break end
                 end
-                actionButton(tier.ButtonText or "Activate",showKeyInput,true)
             end
         end
+        backBtn.MouseButton1Click:Connect(returnFromSubscriptions)
+        local function buildSubscriptionPage()
+            for _,child in ipairs(planScroll:GetChildren()) do
+                if child ~= planLayout and not child:IsA("UIPadding") then child:Destroy() end
+            end
+            local info = JL:GetSubscriptionInfo()
+            statusValue.Text = info.Name .. (info.TimeText and ("   ·   " .. info.TimeText) or "")
+            local freeCfg = type(SUB.opts.Free) == "table" and SUB.opts.Free or {}
+            local plans = {{
+                Name = SUB.opts.FreeName or freeCfg.Name or "Free",
+                Description = freeCfg.Description or SUB.opts.FreeDescription or "Core library features, available to everyone.",
+                Perks = freeCfg.Perks or SUB.opts.FreePerks,
+                IsFree = true
+            }}
+            for _,tier in ipairs(SUB.order) do plans[#plans + 1] = tier end
+            for index,tier in ipairs(plans) do
+                local isFree = tier.IsFree == true
+                local color = isFree and C.dim or (tier.Color or ACCENTS[((index - 2) % #ACCENTS) + 1])
+                local active = not isFree and info.Name == tier.Name
+                local included = not isFree and not active and JL:HasTier(tier.Name)
+                local card = Instance.new("Frame")
+                card.Name = isFree and "FreePlan" or ("Plan_" .. tostring(tier.Name))
+                card.Size = UDim2.new(1,-4,0,154)
+                card.BackgroundColor3 = C.pHdr
+                card.BorderSizePixel = 0
+                card.LayoutOrder = index
+                card.Parent = planScroll
+                corner(10,card)
+                local cardStroke = stroke(active and color or C.border,active and 2 or 1,card)
+                local accent = Instance.new("Frame")
+                accent.Size = UDim2.new(0,3,1,-20)
+                accent.Position = UDim2.new(0,0,0,10)
+                accent.BackgroundColor3 = color
+                accent.BorderSizePixel = 0
+                accent.Parent = card
+                corner(2,accent)
+                local name = newTxt({Parent=card,Text=tostring(tier.Name or "Plan"),Font=GB,Size=15,Color=isFree and C.txt or color,Sz=UDim2.new(1,-150,0,21),Pos=UDim2.new(0,14,0,11)})
+                local tagline = tier.Tagline
+                if tagline and tagline ~= "" then
+                    newTxt({Parent=card,Text=tostring(tagline),Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(1,-150,0,14),Pos=UDim2.new(0,14,0,34)})
+                end
+                local description = tier.Description
+                if tier.Perks then
+                    local perkLines = {}
+                    for _,perk in ipairs(tier.Perks) do perkLines[#perkLines + 1] = "• " .. tostring(perk) end
+                    description = table.concat(perkLines,"\n")
+                end
+                if isFree and not description then description = "Core library features, available to everyone." end
+                if description and description ~= "" then
+                    local desc = newTxt({Parent=card,Text=tostring(description),Font=GM,Size=10,Color=C.txt,Wrap=true,Sz=UDim2.new(1,-170,0,48),Pos=UDim2.new(0,14,0,55)})
+                    desc.TextYAlignment = Enum.TextYAlignment.Top
+                end
+                local action = Instance.new("Frame")
+                action.Name = "PlanAction"
+                action.Size = UDim2.new(0,128,0,58)
+                action.Position = UDim2.new(1,-140,0,48)
+                action.BackgroundTransparency = 1
+                action.Parent = card
+                local function actionButton(label,callback,primary)
+                    local button = Instance.new("TextButton")
+                    button.Size = UDim2.new(1,0,0,30)
+                    button.Position = UDim2.new(0,0,0,14)
+                    button.BackgroundColor3 = primary and color or C.btnBg
+                    button.BorderSizePixel = 0
+                    button.AutoButtonColor = false
+                    button.Text = label
+                    button.Font = GB
+                    button.TextSize = 10
+                    button.TextColor3 = primary and Color3.new(1,1,1) or C.txt
+                    button.Parent = action
+                    corner(7,button)
+                    if primary then button:SetAttribute("JLNoRepaint",true) else stroke(C.border,1,button) end
+                    button.MouseButton1Click:Connect(callback)
+                    return button
+                end
+                if isFree then
+                    newTxt({Parent=action,Text=info.Name == tier.Name and "YOUR PLAN" or "INCLUDED",Font=GB,Size=9,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,20)})
+                elseif active then
+                    newTxt({Parent=action,Text="ACTIVE",Font=GB,Size=10,Color=C.fpsGrn,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,0)})
+                    actionButton("Deactivate",function()
+                        if confirmDialog("Deactivate " .. tier.Name,"Remove this subscription from this account?",{Danger=true,ConfirmText="Deactivate",CancelText="Cancel"}) then
+                            JL:DeactivateSubscription()
+                        end
+                    end,false)
+                elseif included then
+                    newTxt({Parent=action,Text="INCLUDED",Font=GB,Size=10,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,0,14),Pos=UDim2.new(0,0,0,20)})
+                else
+                    local function showKeyInput()
+                        for _,obj in ipairs(action:GetChildren()) do obj:Destroy() end
+                        local boxBg = Instance.new("Frame")
+                        boxBg.Size = UDim2.new(1,0,0,28)
+                        boxBg.BackgroundColor3 = C.input
+                        boxBg.BorderSizePixel = 0
+                        boxBg.Parent = action
+                        corner(7,boxBg); stroke(C.border,1,boxBg)
+                        local box = Instance.new("TextBox")
+                        box.Size = UDim2.new(1,-12,1,0)
+                        box.Position = UDim2.new(0,6,0,0)
+                        box.BackgroundTransparency = 1
+                        box.BorderSizePixel = 0
+                        box.ClearTextOnFocus = false
+                        box.PlaceholderText = "Paste your key"
+                        box.PlaceholderColor3 = C.dim
+                        box.Text = ""
+                        box.TextColor3 = C.txt
+                        box.Font = GB
+                        box.TextSize = 10
+                        box.Parent = boxBg
+                        local redeem = Instance.new("TextButton")
+                        redeem.Size = UDim2.new(1,0,0,25)
+                        redeem.Position = UDim2.new(0,0,0,33)
+                        redeem.BackgroundColor3 = color
+                        redeem.BorderSizePixel = 0
+                        redeem.AutoButtonColor = false
+                        redeem.Text = "Redeem key"
+                        redeem.Font = GB
+                        redeem.TextSize = 10
+                        redeem.TextColor3 = Color3.new(1,1,1)
+                        redeem.Parent = action
+                        corner(7,redeem); redeem:SetAttribute("JLNoRepaint",true)
+                        redeem.MouseButton1Click:Connect(function()
+                            local ok,reason = JL:RedeemKey(box.Text,tier.Name)
+                            if ok then
+                                JL:Notify({Title=tier.Name,Desc="Subscription activated",Type="Success",Duration=4})
+                            else
+                                JL:Notify({Title="Subscriptions",Desc=reason or "Invalid key",Type="Error",Duration=4})
+                            end
+                        end)
+                    end
+                    actionButton(tier.ButtonText or "Activate",showKeyInput,true)
+                end
+            end
+        end
+        local subWatcher = JL:OnTierChanged(buildSubscriptionPage)
+        JL:OnUnload(function()
+            JL:OffTierChanged(subWatcher)
+            if JL._openSubscriptionPage then JL._openSubscriptionPage = nil end
+        end)
+        buildSubscriptionPage()
+        JL._openSubscriptionPage = function()
+            if _dead then return false end
+            if not isOpen then openW() end
+            previousSubscriptionTab = activeTabId
+            subTab:Select()
+            return true
+        end
     end
-    local subWatcher = JL:OnTierChanged(buildSubscriptionPage)
-    JL:OnUnload(function()
-        JL:OffTierChanged(subWatcher)
-        if JL._openSubscriptionPage then JL._openSubscriptionPage = nil end
-    end)
-    buildSubscriptionPage()
-    JL._openSubscriptionPage = function()
-        if _dead then return false end
-        if not isOpen then openW() end
-        previousSubscriptionTab = activeTabId
-        subTab:Select()
-        return true
-    end
+    buildSubscriptionUi()
     trackedDefer(function()
         if _dead or activeTabId then return end
         local id = settingsTabId
