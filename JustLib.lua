@@ -5972,9 +5972,10 @@ function JL:Window(opts)
         navFrame.Name = "JLSecondaryNav"
         navFrame.Size = UDim2.new(0,0,0,30)
         navFrame.Position = UDim2.new(0,0,0,44)
-        navFrame.BackgroundTransparency = 1; navFrame.BorderSizePixel = 0
+        navFrame.BackgroundColor3 = C.sidebar; navFrame.BackgroundTransparency = 0.08; navFrame.BorderSizePixel = 0
         navFrame.Visible = false; navFrame.ZIndex = 84; navFrame.Parent = win
         navFrame.ClipsDescendants = true
+        corner(9,navFrame); stroke(C.border,1,navFrame)
         JL._secondaryNavFrame = navFrame
         JL._secondaryPageCount = 0
         navFrame.ScrollBarThickness = 0
@@ -6003,8 +6004,10 @@ function JL:Window(opts)
         body.Position = TABPOS; body.BackgroundTransparency = 1
         body.ClipsDescendants = true; body.Parent = host
         JL._secondaryRelayout = function(shift)
-            body.Position = UDim2.new(0,PADIN,0,PADIN + 36 + (tonumber(shift) or 0))
-            body.Size = UDim2.new(1,-2*PADIN,1,-(2*PADIN + 36 + (tonumber(shift) or 0)))
+            tw(body,{
+                Position = UDim2.new(0,PADIN,0,PADIN + 36 + (tonumber(shift) or 0)),
+                Size = UDim2.new(1,-2*PADIN,1,-(2*PADIN + 36 + (tonumber(shift) or 0)))
+            },.28,Enum.EasingStyle.Quint)
         end
 
         local function updateMenu()
@@ -6059,7 +6062,7 @@ function JL:Window(opts)
                 JL._secondaryPageCount = pageCount
                 button = Instance.new("TextButton")
                 button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
-                button.Size = UDim2.new(0,104,0,28)
+                button.Size = UDim2.new(0,126,0,28)
                 button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0
                 button.AutoButtonColor = false; button.Text = ""
                 button.LayoutOrder = pageCount; button.ZIndex = 93; button.Parent = navFrame
@@ -6303,21 +6306,28 @@ function JL:Window(opts)
         local railX = toolsButton.Position.X.Offset + 42
         local railWidth = math.max(0, CWW - railX - PADIN - 8)
         navFrame.Parent = topBar
-        navFrame.Position = UDim2.new(0,railX,0,44)
-        navFrame.Size = UDim2.new(0,railWidth,0,30)
-        navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
+        navFrame.Position = UDim2.new(0,railX,0,43)
+        navFrame.Visible = (open or stateChanged) and (tonumber(JL._secondaryPageCount) or 0) > 0
         navFrame.ZIndex = 84
+        if stateChanged then
+            navFrame.Size = UDim2.new(0,railWidth,0,open and 0 or 32)
+            tw(navFrame,{Size = UDim2.new(0,railWidth,0,open and 32 or 0)},.32,Enum.EasingStyle.Quint)
+        else
+            navFrame.Size = UDim2.new(0,railWidth,0,open and 32 or 0)
+        end
         toolsDot.Visible = open
         toolsDivider.Visible = open
         local shift = open and 38 or 0
         local targetPos = UDim2.new(0,PADIN,0,PADIN + 36 + shift)
         TABPOS = targetPos
         for _,frame in pairs(tabFrames) do
-            frame.Position = targetPos
-            frame.Size = UDim2.new(1,-2*PADIN,1,-2*PADIN-36-shift)
+            tw(frame,{
+                Position = targetPos,
+                Size = UDim2.new(1,-2*PADIN,1,-2*PADIN-36-shift)
+            },.28,Enum.EasingStyle.Quint)
         end
         if JL._secondaryRelayout then pcall(JL._secondaryRelayout,shift) end
-        tw(topBar,{Size = UDim2.new(0,CWW,0,open and 80 or 42)},.28,Enum.EasingStyle.Quint)
+        tw(topBar,{Size = UDim2.new(0,CWW,0,open and 80 or 42)},.32,Enum.EasingStyle.Quint)
         tw(toolsIcon,{Rotation = open and 45 or 0},.28,Enum.EasingStyle.Back)
         tw(toolsButton,{Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + (open and 10 or 8),0,open and 7 or 5)},.28,Enum.EasingStyle.Quint)
         tw(toolsDot,{Position = UDim2.new(0,toolsButton.Position.X.Offset - (open and 5 or 0),0,open and 55 or 54),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
@@ -6327,12 +6337,12 @@ function JL:Window(opts)
             -- Update page visibility/geometry without replaying the animation.
             navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
             navFrame.Parent = topBar
-            navFrame.Position = UDim2.new(0,railX,0,44)
-            navFrame.Size = UDim2.new(0,railWidth,0,30)
+            navFrame.Position = UDim2.new(0,railX,0,43)
+            navFrame.Size = UDim2.new(0,railWidth,0,open and 32 or 0)
             return
         end
         if JL._toolsSearchPanel then
-            JL._toolsSearchPanel.Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)
+            tw(JL._toolsSearchPanel,{Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)},.28,Enum.EasingStyle.Quint)
         end
     end
     toolsButton.MouseEnter:Connect(function() if not touchLast() then tw(toolsButton,{BackgroundColor3=C.btnHov},.12) end end)
@@ -10552,6 +10562,13 @@ function JL:Window(opts)
         if _dead or activeTabId then return end
         local id = settingsTabId
         if id and tabFrames[id] and tabUI[id] and tabUI[id].btn.Visible then switchToTab(id) end
+    end)
+    -- Preview is a built-in secondary destination. Initialize it for every
+    -- window, even when the host script never explicitly calls JL:Preview().
+    trackedDefer(function()
+        if not _dead and (not JL._preview or not JL._preview.alive) then
+            JL:Preview()
+        end
     end)
     return Win
 end
