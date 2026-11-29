@@ -5971,20 +5971,20 @@ function JL:Window(opts)
         local launcher = Instance.new("TextButton")
         launcher.Name = "JLSecondaryMenuButton"
         launcher.Size = UDim2.new(0,112,0,27)
-        launcher.Position = UDim2.new(1,-PADIN-112,0,4)
+        launcher.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-112,0,PADIN+40)
         launcher.BackgroundColor3 = C.btnBg; launcher.BorderSizePixel = 0
         launcher.AutoButtonColor = false; launcher.Text = "More  ▾"
         launcher.Font = GB; launcher.TextSize = 10; launcher.TextColor3 = C.txt
-        launcher.Visible = false; launcher.ZIndex = 80; launcher.Parent = content
+        launcher.Visible = false; launcher.ZIndex = 80; launcher.Parent = win
         corner(7,launcher); stroke(C.border,1,launcher)
 
         local menu = Instance.new("Frame")
         menu.Name = "JLSecondaryMenu"
         menu.Size = UDim2.new(0,190,0,0)
-        menu.Position = UDim2.new(1,-PADIN-190,0,34)
+        menu.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-190,0,PADIN+70)
         menu.BackgroundColor3 = C.panel; menu.BorderSizePixel = 0
         menu.Visible = false; menu.ZIndex = 82; menu.ClipsDescendants = true
-        menu.Parent = content
+        menu.Parent = win
         corner(9,menu); stroke(C.border,1,menu); pad(5,5,5,5,menu)
         local menuLayout = Instance.new("UIListLayout")
         menuLayout.FillDirection = Enum.FillDirection.Vertical
@@ -5994,11 +5994,11 @@ function JL:Window(opts)
 
         local back = Instance.new("TextButton")
         back.Name = "BackToMain"
-        back.Size = UDim2.new(0,30,0,26); back.Position = UDim2.new(0,PADIN,0,4)
+        back.Size = UDim2.new(0,30,0,26); back.Position = UDim2.new(0,SBW+GAP+PADIN,0,PADIN+40)
         back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0
         back.AutoButtonColor = false; back.Text = "‹"; back.Font = GB
         back.TextSize = 20; back.TextColor3 = C.txt; back.Visible = false
-        back.ZIndex = 81; back.Parent = content
+        back.ZIndex = 81; back.Parent = win
         corner(7,back); stroke(C.border,1,back)
 
         local body = Instance.new("Frame")
