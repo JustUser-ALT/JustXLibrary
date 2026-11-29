@@ -1146,7 +1146,7 @@ function M.new(bridge, opts)
 	self._pv = self
 	self.alive = true
 	self.Title = opts.Title or "Preview"
-	self.Icon = opts.Icon or "⬡"
+	self.Icon = opts.Icon or "eye"
 	self._opts = opts
 	self._tabs, self._assets, self._pages = {}, {}, {}
 	self._cons, self._closedCbs = {}, {}
@@ -1213,6 +1213,11 @@ function M.new(bridge, opts)
 				self:Toggle()
 			end
 		end))
+	end
+	-- Register Preview in the secondary menu as soon as it is created.
+	-- The page remains hidden until Preview:Open() selects it.
+	if B.getWin and B.getWin() then
+		self:_build()
 	end
 	return self
 end
@@ -1767,6 +1772,10 @@ end
 -- open / close / destroy (JustLib window tab)
 --------------------------------------------------------------------
 function M:IsOpen()
+	if self._tab and self._tab.IsSelected then
+		local ok, selected = pcall(function() return self._tab:IsSelected() end)
+		return ok and selected == true
+	end
 	return self._tab ~= nil
 end
 
@@ -1806,13 +1815,16 @@ end
 
 function M:Close()
 	local t = self._tab
-	if not t then
-		return self
+	if not t then return self end
+	if t.IsSelected then
+		local win = B.getWin and B.getWin() or nil
+		if win and win.CloseSecondary then
+			win:CloseSecondary()
+			return self
+		end
 	end
 	pcall(function() t:Remove() end)
-	if self._tab then
-		self:_teardown(false)
-	end
+	if self._tab then self:_teardown(false) end
 	return self
 end
 
@@ -1904,21 +1916,26 @@ function M:_build()
 		B.notify({ Title = "Preview UI", Desc = "Create a JustLib window first: JL:Window({...})", Type = "Warn", Duration = 4 })
 		return false
 	end
-	local tab = win:Tab({
-		Name = self._opts.TabName or "Preview", Icon = self.Icon, Type = "Custom", Tooltip = self.Title,
-		OnDeselect = function()
-			if self._root then self._root.Visible = false end
-		end,
-		OnSelect = function()
-			if self._root then
-				self._root.Visible = true
-				self:_scheduleLayout()
-			end
-		end,
-		OnClose = function()
-			if self._tab then self:_teardown(false) end
-		end,
-	})
+	local tab
+	if win.Secondary then
+		tab = win:Secondary({ Name = self._opts.TabName or "Preview", Icon = self.Icon })
+	else
+		tab = win:Tab({
+			Name = self._opts.TabName or "Preview", Icon = self.Icon, Type = "Custom", Tooltip = self.Title,
+			OnDeselect = function()
+				if self._root then self._root.Visible = false end
+			end,
+			OnSelect = function()
+				if self._root then
+					self._root.Visible = true
+					self:_scheduleLayout()
+				end
+			end,
+			OnClose = function()
+				if self._tab then self:_teardown(false) end
+			end,
+		})
+	end
 	if not tab then
 		return false
 	end
