@@ -5962,34 +5962,65 @@ function JL:Window(opts)
     end
     local Win = {}
     do
-        local pages, current, previous = {}, nil, nil
+        local pages, current, previous, pageCount = {}, nil, nil, 0
         local host = Instance.new("Frame")
         host.Name = "JLSecondaryHost"; host.Size = UDim2.new(1,0,1,0); host.BackgroundTransparency = 1
         host.Visible = false; host.ClipsDescendants = true; host.Parent = content
-        local bar = Instance.new("Frame")
-        bar.Size = UDim2.new(1,-2*PADIN,0,28); bar.Position = UDim2.new(0,PADIN,0,4); bar.BackgroundTransparency = 1; bar.Parent = host
+
+        -- Persistent entry point: secondary pages are discovered here automatically.
+        local launcher = Instance.new("TextButton")
+        launcher.Name = "JLSecondaryMenuButton"
+        launcher.Size = UDim2.new(0,112,0,27)
+        launcher.Position = UDim2.new(1,-PADIN-112,0,4)
+        launcher.BackgroundColor3 = C.btnBg; launcher.BorderSizePixel = 0
+        launcher.AutoButtonColor = false; launcher.Text = "More  ▾"
+        launcher.Font = GB; launcher.TextSize = 10; launcher.TextColor3 = C.txt
+        launcher.Visible = false; launcher.ZIndex = 80; launcher.Parent = content
+        corner(7,launcher); stroke(C.border,1,launcher)
+
+        local menu = Instance.new("Frame")
+        menu.Name = "JLSecondaryMenu"
+        menu.Size = UDim2.new(0,190,0,0)
+        menu.Position = UDim2.new(1,-PADIN-190,0,34)
+        menu.BackgroundColor3 = C.panel; menu.BorderSizePixel = 0
+        menu.Visible = false; menu.ZIndex = 82; menu.ClipsDescendants = true
+        menu.Parent = content
+        corner(9,menu); stroke(C.border,1,menu); pad(5,5,5,5,menu)
+        local menuLayout = Instance.new("UIListLayout")
+        menuLayout.FillDirection = Enum.FillDirection.Vertical
+        menuLayout.Padding = UDim.new(0,4)
+        menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        menuLayout.Parent = menu
+
         local back = Instance.new("TextButton")
-        back.Size = UDim2.new(0,30,0,26); back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0; back.AutoButtonColor = false
-        back.Text = "‹"; back.Font = GB; back.TextSize = 20; back.TextColor3 = C.txt; back.Parent = bar; corner(7,back); stroke(C.border,1,back)
-        local list = Instance.new("Frame")
-        list.Size = UDim2.new(1,-38,1,0); list.Position = UDim2.new(0,38,0,0); list.BackgroundTransparency = 1; list.Parent = bar
-        local layout = Instance.new("UIListLayout")
-        layout.FillDirection = Enum.FillDirection.Horizontal; layout.Padding = UDim.new(0,6); layout.Parent = list
+        back.Name = "BackToMain"
+        back.Size = UDim2.new(0,30,0,26); back.Position = UDim2.new(0,PADIN,0,4)
+        back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0
+        back.AutoButtonColor = false; back.Text = "‹"; back.Font = GB
+        back.TextSize = 20; back.TextColor3 = C.txt; back.Visible = false
+        back.ZIndex = 81; back.Parent = content
+        corner(7,back); stroke(C.border,1,back)
+
         local body = Instance.new("Frame")
-        body.Size = UDim2.new(1,-2*PADIN,1,-(PADIN+36)); body.Position = TABPOS; body.BackgroundTransparency = 1
+        body.Name = "SecondaryContent"
+        body.Size = UDim2.new(1,-2*PADIN,1,-(PADIN+36))
+        body.Position = TABPOS; body.BackgroundTransparency = 1
         body.ClipsDescendants = true; body.Parent = host
+
         local function openPage(name)
             local page = pages[name]; if not page then return false end
             if not host.Visible then previous = activeTabId end
-            current = name; host.Visible = true
+            current = name; host.Visible = true; back.Visible = true
             for _,frame in pairs(tabFrames) do frame.Visible = false end
             for id in pairs(tabUI) do styleTab(id,false) end
             for key,item in pairs(pages) do
                 local selected = key == name
                 item.Frame.Visible = selected
                 item.Button.BackgroundColor3 = selected and Color3.fromRGB(24,44,74) or C.btnBg
-                item.Button.TextColor3 = selected and ACCENTS[1] or C.dim
+                item.Button.TextColor3 = selected and ACCENTS[1] or C.txt
             end
+            menu.Visible = false
+            launcher.Text = name .. "  ▾"
             return true
         end
         local function closePage()
@@ -5997,43 +6028,70 @@ function JL:Window(opts)
             if previous and tabFrames[previous] then
                 switchToTab(previous)
             else
-                host.Visible = false
-                current = nil
+                host.Visible = false; back.Visible = false; current = nil
+                launcher.Text = "More  ▾"
             end
             return true
         end
-        _closeSecondaryView = function() if not host.Visible then return false end; host.Visible = false; current = nil; return true end
+        _closeSecondaryView = function()
+            if not host.Visible then return false end
+            host.Visible = false; back.Visible = false; current = nil
+            launcher.Text = "More  ▾"
+            menu.Visible = false
+            return true
+        end
         back.MouseButton1Click:Connect(closePage)
+        launcher.MouseButton1Click:Connect(function()
+            if pageCount == 0 then return end
+            menu.Visible = not menu.Visible
+            launcher.Text = menu.Visible and "More  ▴" or ((current or "More") .. "  ▾")
+        end)
+
         function Win:Secondary(options)
             options = options or {}
-            local name = tostring(options.Name or options.Title or ("Page " .. tostring(#pages+1)))
+            local name = tostring(options.Name or options.Title or ("Page " .. tostring(pageCount+1)))
             if pages[name] then return pages[name].Object end
+            pageCount = pageCount + 1
             local button = Instance.new("TextButton")
             button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
-            button.Size = UDim2.new(0,math.max(76,math.min(150,#name*8+34)),1,0)
-            button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0; button.AutoButtonColor = false
-            button.Text = name
-            button.TextXAlignment = Enum.TextXAlignment.Center
-            button.Font = GB; button.TextSize = 10; button.TextColor3 = C.dim; button.Parent = list; corner(7,button)
+            button.Size = UDim2.new(1,0,0,30)
+            button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0
+            button.AutoButtonColor = false; button.Text = name
+            button.TextXAlignment = Enum.TextXAlignment.Left
+            button.Font = GB; button.TextSize = 10; button.TextColor3 = C.txt
+            button.LayoutOrder = pageCount; button.ZIndex = 83; button.Parent = menu
+            corner(6,button)
             if options.Icon then
-                local glyph = mkIcon(button,options.Icon,12,12)
-                glyph.Position = UDim2.new(0,8,0.5,-6)
-                button.TextXAlignment = Enum.TextXAlignment.Left
+                local glyph = mkIcon(button,options.Icon,13,84)
+                glyph.Position = UDim2.new(0,9,0.5,-6)
+                button.Text = "      " .. name
+            else
                 button.Text = "   " .. name
             end
+            button.MouseEnter:Connect(function()
+                if not touchLast() then button.BackgroundColor3 = C.btnHov end
+            end)
+            button.MouseLeave:Connect(function()
+                button.BackgroundColor3 = (current == name) and Color3.fromRGB(24,44,74) or C.btnBg
+            end)
             local frame = Instance.new("Frame")
             frame.Name = "SecondaryPage_" .. name:gsub("[^%w_]", "")
-            frame.Size = UDim2.new(1,0,1,0); frame.BackgroundTransparency = 1; frame.Visible = false; frame.Parent = body
+            frame.Size = UDim2.new(1,0,1,0); frame.BackgroundTransparency = 1
+            frame.Visible = false; frame.Parent = body
             local object = {Frame=frame,Name=name}
             function object:Select() return openPage(name) end
             function object:IsSelected() return current == name end
             function object:Remove()
                 if not pages[name] then return end
                 if current == name then closePage() end
-                pages[name] = nil; button:Destroy(); frame:Destroy()
+                pages[name] = nil; pageCount = math.max(0,pageCount-1)
+                button:Destroy(); frame:Destroy()
+                launcher.Visible = pageCount > 0
+                if pageCount == 0 then menu.Visible = false end
             end
             pages[name] = {Button=button,Frame=frame,Object=object}
-            button.MouseButton1Click:Connect(function() openPage(name) end)
+            launcher.Visible = true
+            menu.Size = UDim2.new(0,190,0,math.min(pageCount*34+10,190))
             if type(options.Content) == "function" then
                 local ok,err = pcall(options.Content,frame,object)
                 if not ok then warn("[JustLib Secondary] " .. name .. ": " .. tostring(err)) end
