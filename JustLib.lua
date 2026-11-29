@@ -5968,7 +5968,7 @@ function JL:Window(opts)
         host.Visible = false; host.ClipsDescendants = true; host.Parent = win
 
         -- Secondary pages are revealed by the animated tools rail in the top bar.
-        local navFrame = Instance.new("ScrollingFrame")
+        local navFrame = Instance.new("Frame")
         navFrame.Name = "JLSecondaryNav"
         navFrame.Size = UDim2.new(0,0,0,30)
         navFrame.Position = UDim2.new(0,0,0,44)
@@ -5978,10 +5978,6 @@ function JL:Window(opts)
         corner(9,navFrame); stroke(C.border,1,navFrame)
         JL._secondaryNavFrame = navFrame
         JL._secondaryPageCount = 0
-        navFrame.ScrollBarThickness = 0
-        navFrame.ScrollingDirection = Enum.ScrollingDirection.X
-        navFrame.AutomaticCanvasSize = Enum.AutomaticSize.X
-        navFrame.CanvasSize = UDim2.new(0,0,0,0)
         local navLayout = Instance.new("UIListLayout")
         navLayout.FillDirection = Enum.FillDirection.Horizontal
         navLayout.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -6006,7 +6002,6 @@ function JL:Window(opts)
         end
 
         local function updateMenu()
-            navFrame.CanvasPosition = Vector2.new(0,0)
             -- Re-sync if a secondary page registers after the rail was opened.
             if JL._setToolsRail then
                 pcall(JL._setToolsRail, JL._toolsRailOpen == true)
@@ -6055,7 +6050,7 @@ function JL:Window(opts)
                 JL._secondaryPageCount = pageCount
                 button = Instance.new("TextButton")
                 button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
-                button.Size = UDim2.new(0,126,0,28)
+                button.Size = UDim2.new(0,184,0,28)
                 button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0
                 button.AutoButtonColor = false; button.Text = ""
                 button.LayoutOrder = pageCount; button.ZIndex = 93; button.Parent = navFrame
@@ -6080,6 +6075,9 @@ function JL:Window(opts)
                 label.TextYAlignment = Enum.TextYAlignment.Center
                 label.Text = name; label.TextTruncate = Enum.TextTruncate.AtEnd
                 label.ZIndex = 95; label.Parent = button
+                newTxt({Parent=button,Text="OPEN",Font=GB,Size=8,Color=ACCENTS[1],
+                    XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(0,36,0,18),
+                    Pos=UDim2.new(1,-42,0.5,-9),Z=96})
                 button.MouseEnter:Connect(function()
                     if not touchLast() then button.BackgroundColor3 = C.btnHov end
                 end)
@@ -6223,7 +6221,7 @@ function JL:Window(opts)
     topBarDividerMask.Parent = topBar
     topBarDividerMask.ZIndex = 72
     corner(12,topBarDividerMask)
-    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,0,30),Pos=UDim2.new(0,10,0,0),Z=80})
+    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,1,0),Pos=UDim2.new(0,10,0,0),Z=80})
     topBarVersion.TextTruncate = Enum.TextTruncate.AtEnd
     local subscriptionBadge = Instance.new("TextButton")
     subscriptionBadge.Name = "JLSubscriptionBadge"
@@ -6306,13 +6304,12 @@ function JL:Window(opts)
         local railX = toolsButton.Position.X.Offset + 42
         local railWidth = math.min(
             math.max(0,CWW - railX - PADIN - 8),
-            16 + (tonumber(JL._secondaryPageCount) or 0) * 126
+            16 + (tonumber(JL._secondaryPageCount) or 0) * 184
                 + math.max(0,(tonumber(JL._secondaryPageCount) or 0) - 1) * 6
         )
         navFrame.Parent = topBar
         navFrame.Position = UDim2.new(0,railX,0,43)
         navFrame.ZIndex = 84
-        navFrame.CanvasPosition = Vector2.new(0,0)
         if stateChanged then
             if railTween then pcall(function() railTween:Cancel() end) end
             navFrame.Visible = (tonumber(JL._secondaryPageCount) or 0) > 0
