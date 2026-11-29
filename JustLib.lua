@@ -10544,9 +10544,8 @@ function JL:Window(opts)
     -- the tools rail are fully initialized.
     if JL._preview and JL._preview.alive and not JL._preview._tab
         and type(JL._preview._build) == "function" then
-        local ok, result = pcall(JL._preview._build, JL._preview)
-        if not ok then
-            warn("[JustLib] Deferred Preview registration failed: " .. tostring(result))
+        if not pcall(JL._preview._build, JL._preview) then
+            warn("[JustLib] Deferred Preview registration failed")
         end
     end
     trackedDefer(function()
