@@ -5964,8 +5964,8 @@ function JL:Window(opts)
     do
         local pages, current, previous, pageCount = {}, nil, nil, 0
         local host = Instance.new("Frame")
-        host.Name = "JLSecondaryHost"; host.Size = UDim2.new(1,0,1,0); host.BackgroundTransparency = 1
-        host.Visible = false; host.ClipsDescendants = true; host.Parent = content
+        host.Name = "JLSecondaryHost"; host.Size = UDim2.new(0,CWW,0,WH); host.Position = UDim2.new(0,SBW+GAP,0,0); host.BackgroundTransparency = 1
+        host.Visible = false; host.ClipsDescendants = true; host.Parent = win
 
         local launcher = Instance.new("TextButton")
         launcher.Name = "JLSecondaryMenuButton"
@@ -10447,8 +10447,9 @@ function JL:Window(opts)
             if _dead then return false end
             if not isOpen then openW() end
             previousSubscriptionTab = activeTabId
-            subTab:Select()
-            return true
+            local opened = Win:OpenSecondary("Membership")
+            if not opened then subTab:Select() end
+            return opened ~= false
         end
     end
     buildSubscriptionUi()
