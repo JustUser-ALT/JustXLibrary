@@ -6316,7 +6316,7 @@ function JL:Window(opts)
         tw(toolsDivider,{Position = UDim2.new(0,railX - 8,0,49),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         navFrame.CanvasPosition = Vector2.new(0,0)
         if JL._toolsSearchPanel then
-            JL._toolsSearchPanel.Position = UDim2.new(1,-(PADIN + 102 + searchWidth),0,open and 80 or 38)
+            JL._toolsSearchPanel.Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)
         end
     end
     toolsButton.MouseEnter:Connect(function() if not touchLast() then tw(toolsButton,{BackgroundColor3=C.btnHov},.12) end end)
