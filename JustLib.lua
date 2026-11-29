@@ -6009,6 +6009,10 @@ function JL:Window(opts)
 
         local function updateMenu()
             navFrame.CanvasPosition = Vector2.new(0,0)
+            -- Re-sync if a secondary page registers after the rail was opened.
+            if JL._setToolsRail then
+                pcall(JL._setToolsRail, JL._toolsRailOpen == true)
+            end
         end
         local function openPage(name)
             local page = pages[name]; if not page then return false end
@@ -6098,7 +6102,11 @@ function JL:Window(opts)
                 if not pages[name] then return end
                 if current == name then closePage() end
                 pages[name] = nil
-                if button then pageCount = math.max(0,pageCount-1); button:Destroy() end
+                if button then
+                    pageCount = math.max(0,pageCount-1)
+                    JL._secondaryPageCount = pageCount
+                    button:Destroy()
+                end
                 frame:Destroy()
                 updateMenu()
             end
@@ -6289,7 +6297,7 @@ function JL:Window(opts)
         local navFrame = JL._secondaryNavFrame
         open = open == true
         if not navFrame then return end
-        if toolsRailOpen == open then return end
+        local stateChanged = toolsRailOpen ~= open
         toolsRailOpen = open
         JL._toolsRailOpen = open
         local railX = toolsButton.Position.X.Offset + 42
@@ -6315,6 +6323,14 @@ function JL:Window(opts)
         tw(toolsDot,{Position = UDim2.new(0,toolsButton.Position.X.Offset - (open and 5 or 0),0,open and 55 or 54),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         tw(toolsDivider,{Position = UDim2.new(0,railX - 8,0,49),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         navFrame.CanvasPosition = Vector2.new(0,0)
+        if not stateChanged then
+            -- Update page visibility/geometry without replaying the animation.
+            navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
+            navFrame.Parent = topBar
+            navFrame.Position = UDim2.new(0,railX,0,44)
+            navFrame.Size = UDim2.new(0,railWidth,0,30)
+            return
+        end
         if JL._toolsSearchPanel then
             JL._toolsSearchPanel.Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)
         end
