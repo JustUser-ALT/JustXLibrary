@@ -5820,9 +5820,16 @@ function JL:Window(opts)
     end
     local _closeSecondaryView
     local function switchToTab(id)
-        if _closeSecondaryView then _closeSecondaryView() end
+        local closedSecondary = _closeSecondaryView and _closeSecondaryView()
         local prev = activeTabId
-        if prev == id then return end
+        if prev == id then
+            if closedSecondary and tabFrames[id] then
+                tabFrames[id].Visible = true
+                tabFrames[id].Position = TABPOS
+                styleTab(id,true)
+            end
+            return
+        end
         local dir = (prev and id > prev) and 1 or -1
         for tid,fr in pairs(tabFrames) do
             if tid == id then
@@ -5991,7 +5998,7 @@ function JL:Window(opts)
             if previous and tabFrames[previous] then switchToTab(previous) end
             return true
         end
-        _closeSecondaryView = function() host.Visible = false; current = nil end
+        _closeSecondaryView = function() if not host.Visible then return false end; host.Visible = false; current = nil; return true end
         back.MouseButton1Click:Connect(closePage)
         function Win:Secondary(options)
             options = options or {}
@@ -6001,8 +6008,15 @@ function JL:Window(opts)
             button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
             button.Size = UDim2.new(0,math.max(76,math.min(150,#name*8+34)),1,0)
             button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0; button.AutoButtonColor = false
-            button.Text = (options.Icon and (tostring(options.Icon) .. "  ") or "") .. name
+            button.Text = name
+            button.TextXAlignment = Enum.TextXAlignment.Center
             button.Font = GB; button.TextSize = 10; button.TextColor3 = C.dim; button.Parent = list; corner(7,button)
+            if options.Icon then
+                local glyph = mkIcon(button,options.Icon,12,12)
+                glyph.Position = UDim2.new(0,8,0.5,-6)
+                button.TextXAlignment = Enum.TextXAlignment.Left
+                button.Text = "   " .. name
+            end
             local frame = Instance.new("Frame")
             frame.Name = "SecondaryPage_" .. name:gsub("[^%w_]", "")
             frame.Size = UDim2.new(1,0,1,0); frame.BackgroundTransparency = 1; frame.Visible = false; frame.Parent = body
