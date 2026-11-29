@@ -6241,7 +6241,7 @@ function JL:Window(opts)
         subscriptionBadge.Text = label
         subscriptionBadge.TextColor3 = tierColor
         subscriptionBadgeStroke.Color = info.Tier and tierColor or C.border
-        if toolsButton then toolsButton.Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + 8,0,toolsRailOpen and 7 or 5) end
+        if toolsButton then toolsButton.Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + 8,0,5) end
     end
     refreshSubscriptionBadge()
     JL:OnTierChanged(refreshSubscriptionBadge)
