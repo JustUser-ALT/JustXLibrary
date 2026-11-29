@@ -54,6 +54,37 @@ Icon loading is always enabled. `LoadIcons` is unsupported and ignored.
 - `SetWorkspaceVisible(boolean)`, `IsWorkspaceVisible()`
 - Lifecycle helpers: `Track`, `Connect`, `Spawn`, `Delay`, `Defer`, `OnUnload`, `IsAlive`
 
+### Secondary UI pages
+
+Use secondary pages for interfaces that should not appear as regular Sidebar tabs (for example Preview, Membership, or other utility pages). They share one dedicated workspace and a compact page switcher above the content.
+
+```lua
+local PreviewPage = Window:Secondary({
+    Name = "Preview",
+    Icon = "eye",
+    Content = function(container, page)
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 0, 30)
+        label.BackgroundTransparency = 1
+        label.Text = "Preview content"
+        label.Parent = container
+    end
+})
+
+Window:OpenSecondary("Preview")
+-- or:
+PreviewPage:Select()
+
+-- Return to the previously selected main tab:
+Window:CloseSecondary()
+```
+
+- `Secondary({Name, Title, Icon, Content})` registers a secondary page. `Content(container, page)` is called once when the page is created.
+- The returned page object exposes `Frame`, `Name`, `Select()`, `IsSelected()`, and `Remove()`.
+- `OpenSecondary(name)`, `GetSecondary(name)`, and `CloseSecondary()` manage registered pages.
+- Secondary pages are not regular tabs and never add entries to the main Sidebar.
+- The switcher's back control returns to the main tab that was active before entering the secondary workspace.
+
 ## 3. Tabs and layout
 
 Create a tab with:
