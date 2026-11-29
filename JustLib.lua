@@ -5967,33 +5967,25 @@ function JL:Window(opts)
         host.Name = "JLSecondaryHost"; host.Size = UDim2.new(0,CWW,0,WH); host.Position = UDim2.new(0,SBW+GAP,0,0); host.BackgroundTransparency = 1
         host.Visible = false; host.ClipsDescendants = true; host.Parent = win
 
-        local launcher = Instance.new("TextButton")
-        launcher.Name = "JLSecondaryMenuButton"
-        launcher.Size = UDim2.new(0,148,0,36)
-        launcher.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-148,0,PADIN+3)
-        launcher.BackgroundColor3 = C.pHdr; launcher.BorderSizePixel = 0
-        launcher.AutoButtonColor = false; launcher.Text = "MORE   ▾"
-        launcher.Font = GB; launcher.TextSize = 12; launcher.TextColor3 = C.txt
-        launcher.Visible = false; launcher.ZIndex = 90; launcher.Parent = win
-        corner(9,launcher); stroke(ACCENTS[1],1.5,launcher)
-
-        local menu = Instance.new("ScrollingFrame")
-        menu.Name = "JLSecondaryMenu"
-        menu.Size = UDim2.new(0,250,0,0)
-        menu.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-250,0,PADIN+42)
-        menu.BackgroundColor3 = C.panel; menu.BorderSizePixel = 0
-        menu.Visible = false; menu.ZIndex = 92; menu.ClipsDescendants = true
-        menu.ScrollBarThickness = 3; menu.ScrollBarImageColor3 = ACCENTS[1]
-        menu.ScrollingDirection = Enum.ScrollingDirection.Y
-        menu.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        menu.CanvasSize = UDim2.new(0,0,0,0)
-        menu.Parent = win
-        corner(10,menu); stroke(C.border,1,menu); pad(7,7,7,7,menu)
-        local menuLayout = Instance.new("UIListLayout")
-        menuLayout.FillDirection = Enum.FillDirection.Vertical
-        menuLayout.Padding = UDim.new(0,5)
-        menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        menuLayout.Parent = menu
+        -- Secondary navigation lives in the existing content header.
+        -- It is a horizontal tab rail, never a floating dropdown.
+        local navFrame = Instance.new("ScrollingFrame")
+        navFrame.Name = "JLSecondaryNav"
+        navFrame.Size = UDim2.new(0,math.min(250,math.max(120,CWW-112)),0,32)
+        navFrame.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-math.min(250,math.max(120,CWW-112)),0,PADIN+2)
+        navFrame.BackgroundTransparency = 1; navFrame.BorderSizePixel = 0
+        navFrame.Visible = false; navFrame.ZIndex = 90; navFrame.Parent = win
+        navFrame.ClipsDescendants = true
+        navFrame.ScrollBarThickness = 0
+        navFrame.ScrollingDirection = Enum.ScrollingDirection.X
+        navFrame.AutomaticCanvasSize = Enum.AutomaticSize.X
+        navFrame.CanvasSize = UDim2.new(0,0,0,0)
+        local navLayout = Instance.new("UIListLayout")
+        navLayout.FillDirection = Enum.FillDirection.Horizontal
+        navLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        navLayout.Padding = UDim.new(0,6)
+        navLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        navLayout.Parent = navFrame
 
         local back = Instance.new("TextButton")
         back.Name = "BackToMain"
@@ -6011,9 +6003,8 @@ function JL:Window(opts)
         body.ClipsDescendants = true; body.Parent = host
 
         local function updateMenu()
-            launcher.Visible = pageCount > 0
-            menu.Size = UDim2.new(0,250,0,math.min(pageCount*47+14,260))
-            if pageCount == 0 then menu.Visible = false end
+            navFrame.Visible = pageCount > 0
+            navFrame.CanvasPosition = Vector2.new(0,0)
         end
         local function openPage(name)
             local page = pages[name]; if not page then return false end
@@ -6029,8 +6020,7 @@ function JL:Window(opts)
                     item.Button.TextColor3 = selected and ACCENTS[1] or C.txt
                 end
             end
-            menu.Visible = false
-            launcher.Text = "MORE   ▾"
+            navFrame.Visible = pageCount > 0
             return true
         end
         local function closePage()
@@ -6039,23 +6029,15 @@ function JL:Window(opts)
                 switchToTab(previous)
             else
                 host.Visible = false; back.Visible = false; current = nil
-                launcher.Text = "MORE   ▾"
             end
             return true
         end
         _closeSecondaryView = function()
             if not host.Visible then return false end
             host.Visible = false; back.Visible = false; current = nil
-            launcher.Text = "MORE   ▾"
-            menu.Visible = false
             return true
         end
         back.MouseButton1Click:Connect(closePage)
-        launcher.MouseButton1Click:Connect(function()
-            if pageCount == 0 then return end
-            menu.Visible = not menu.Visible
-            launcher.Text = menu.Visible and "MORE   ▴" or "MORE   ▾"
-        end)
 
         function Win:Secondary(options)
             options = options or {}
@@ -6067,15 +6049,15 @@ function JL:Window(opts)
                 pageCount = pageCount + 1
                 button = Instance.new("TextButton")
                 button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
-                button.Size = UDim2.new(1,0,0,42)
+                button.Size = UDim2.new(0,104,0,28)
                 button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0
                 button.AutoButtonColor = false; button.Text = ""
-                button.LayoutOrder = pageCount; button.ZIndex = 93; button.Parent = menu
-                corner(8,button); stroke(C.border,0.7,button)
+                button.LayoutOrder = pageCount; button.ZIndex = 93; button.Parent = navFrame
+                corner(8,button); stroke(C.border,0.8,button)
                 local iconName = tostring(options.Icon or "")
-                local glyph = mkIcon(button,iconName ~= "" and iconName or "circle",18,95)
-                glyph.Position = UDim2.new(0,12,0.5,-9)
-                glyph.Size = UDim2.new(0,18,0,18)
+                local glyph = mkIcon(button,iconName ~= "" and iconName or "circle",15,95)
+                glyph.Position = UDim2.new(0,8,0.5,-7)
+                glyph.Size = UDim2.new(0,14,0,14)
                 glyph.ZIndex = 95
                 if not glyph:FindFirstChild("JLIconAsset") then
                     local fallbacks = {eye="◉",gem="◆",box="▣",house="⌂",settings="⚙",blocks="▦",info="ⓘ",puzzle="◇"}
@@ -6086,8 +6068,8 @@ function JL:Window(opts)
                 local label = Instance.new("TextLabel")
                 label.Name = "SecondaryPageLabel"
                 label.BackgroundTransparency = 1; label.BorderSizePixel = 0
-                label.Position = UDim2.new(0,43,0,0); label.Size = UDim2.new(1,-54,1,0)
-                label.Font = GB; label.TextSize = 12; label.TextColor3 = C.txt
+                label.Position = UDim2.new(0,28,0,0); label.Size = UDim2.new(1,-34,1,0)
+                label.Font = GB; label.TextSize = 10; label.TextColor3 = C.txt
                 label.TextXAlignment = Enum.TextXAlignment.Left
                 label.TextYAlignment = Enum.TextYAlignment.Center
                 label.Text = name; label.TextTruncate = Enum.TextTruncate.AtEnd
