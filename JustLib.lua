@@ -5990,17 +5990,8 @@ function JL:Window(opts)
         navLayout.Parent = navFrame
         pad(8,8,0,0,navFrame)
 
-        -- A compact close control lives inside the secondary rail instead of
-        -- floating over the main header/version label.
-        local back = Instance.new("TextButton")
-        back.Name = "SecondaryClose"
-        back.Size = UDim2.new(0,28,0,28)
-        back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0
-        back.AutoButtonColor = false; back.Text = "×"; back.Font = GB
-        back.TextSize = 18; back.TextColor3 = C.dim; back.Visible = false
-        back.LayoutOrder = 9999
-        back.ZIndex = 93; back.Parent = navFrame
-        corner(8,back); stroke(C.border,1,back)
+        -- No side close button: selecting the active destination again closes it.
+        local back = {Visible = false}
 
         local body = Instance.new("Frame")
         body.Name = "SecondaryContent"
@@ -6053,11 +6044,6 @@ function JL:Window(opts)
             host.Visible = false; back.Visible = false; current = nil
             return true
         end
-        back.MouseButton1Click:Connect(function()
-            closePage()
-            if JL._setToolsRail then JL._setToolsRail(false) end
-        end)
-
         function Win:Secondary(options)
             options = options or {}
             local name = tostring(options.Name or options.Title or ("Page " .. tostring(pageCount+1)))
@@ -6126,7 +6112,14 @@ function JL:Window(opts)
                 local ok,err = pcall(options.Content,frame,object)
                 if not ok then warn("[JustLib Secondary] " .. name .. ": " .. tostring(err)) end
             end
-            if button then button.MouseButton1Click:Connect(function() openPage(name) end) end
+            if button then button.MouseButton1Click:Connect(function()
+                if current == name then
+                    closePage()
+                    if JL._setToolsRail then JL._setToolsRail(false) end
+                else
+                    openPage(name)
+                end
+            end) end
             return object
         end
         function Win:OpenSecondary(name) return openPage(tostring(name)) end
@@ -6317,7 +6310,7 @@ function JL:Window(opts)
                 + math.max(0,(tonumber(JL._secondaryPageCount) or 0) - 1) * 6 + 28
         )
         navFrame.Parent = topBar
-        navFrame.Position = UDim2.new(0,railX,0,open and 47 or 43)
+        navFrame.Position = UDim2.new(0,railX,0,43)
         navFrame.ZIndex = 84
         navFrame.CanvasPosition = Vector2.new(0,0)
         if stateChanged then
