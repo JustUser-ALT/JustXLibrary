@@ -5988,6 +5988,7 @@ function JL:Window(opts)
         navLayout.Padding = UDim.new(0,6)
         navLayout.SortOrder = Enum.SortOrder.LayoutOrder
         navLayout.Parent = navFrame
+        newTxt({Parent=navFrame,Text="TOOLS",Font=GB,Size=8,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(0,44,1,0),Z=90}).LayoutOrder = 0
 
         local back = Instance.new("TextButton")
         back.Name = "BackToMain"
