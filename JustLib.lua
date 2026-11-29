@@ -5970,7 +5970,7 @@ function JL:Window(opts)
         local launcher = Instance.new("TextButton")
         launcher.Name = "JLSecondaryMenuButton"
         launcher.Size = UDim2.new(0,148,0,36)
-        launcher.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-148,0,PADIN+36)
+        launcher.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-148,0,PADIN+3)
         launcher.BackgroundColor3 = C.pHdr; launcher.BorderSizePixel = 0
         launcher.AutoButtonColor = false; launcher.Text = "MORE   ▾"
         launcher.Font = GB; launcher.TextSize = 12; launcher.TextColor3 = C.txt
@@ -5980,7 +5980,7 @@ function JL:Window(opts)
         local menu = Instance.new("ScrollingFrame")
         menu.Name = "JLSecondaryMenu"
         menu.Size = UDim2.new(0,250,0,0)
-        menu.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-250,0,PADIN+76)
+        menu.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-250,0,PADIN+42)
         menu.BackgroundColor3 = C.panel; menu.BorderSizePixel = 0
         menu.Visible = false; menu.ZIndex = 92; menu.ClipsDescendants = true
         menu.ScrollBarThickness = 3; menu.ScrollBarImageColor3 = ACCENTS[1]
@@ -5997,7 +5997,7 @@ function JL:Window(opts)
 
         local back = Instance.new("TextButton")
         back.Name = "BackToMain"
-        back.Size = UDim2.new(0,34,0,30); back.Position = UDim2.new(0,SBW+GAP+PADIN,0,PADIN+38)
+        back.Size = UDim2.new(0,34,0,30); back.Position = UDim2.new(0,SBW+GAP+PADIN,0,PADIN+3)
         back.BackgroundColor3 = C.pHdr; back.BorderSizePixel = 0
         back.AutoButtonColor = false; back.Text = "‹"; back.Font = GB
         back.TextSize = 22; back.TextColor3 = C.txt; back.Visible = false
