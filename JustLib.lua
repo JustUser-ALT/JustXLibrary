@@ -5967,14 +5967,13 @@ function JL:Window(opts)
         host.Name = "JLSecondaryHost"; host.Size = UDim2.new(0,CWW,0,WH); host.Position = UDim2.new(0,SBW+GAP,0,0); host.BackgroundTransparency = 1
         host.Visible = false; host.ClipsDescendants = true; host.Parent = win
 
-        -- Secondary navigation lives in the existing content header.
-        -- It is a horizontal tab rail, never a floating dropdown.
+        -- Secondary pages are revealed by the animated tools rail in the top bar.
         local navFrame = Instance.new("ScrollingFrame")
         navFrame.Name = "JLSecondaryNav"
-        navFrame.Size = UDim2.new(0,math.min(250,math.max(120,CWW-112)),0,32)
-        navFrame.Position = UDim2.new(0,SBW+GAP+CWW-PADIN-math.min(250,math.max(120,CWW-112)),0,PADIN+2)
+        navFrame.Size = UDim2.new(0,0,0,30)
+        navFrame.Position = UDim2.new(0,0,0,44)
         navFrame.BackgroundTransparency = 1; navFrame.BorderSizePixel = 0
-        navFrame.Visible = false; navFrame.ZIndex = 90; navFrame.Parent = win
+        navFrame.Visible = false; navFrame.ZIndex = 84; navFrame.Parent = win
         navFrame.ClipsDescendants = true
         navFrame.ScrollBarThickness = 0
         navFrame.ScrollingDirection = Enum.ScrollingDirection.X
@@ -6001,9 +6000,12 @@ function JL:Window(opts)
         body.Size = UDim2.new(1,-2*PADIN,1,-(PADIN+36))
         body.Position = TABPOS; body.BackgroundTransparency = 1
         body.ClipsDescendants = true; body.Parent = host
+        JL._secondaryRelayout = function(shift)
+            body.Position = UDim2.new(0,PADIN,0,PADIN + 36 + (tonumber(shift) or 0))
+            body.Size = UDim2.new(1,-2*PADIN,1,-(2*PADIN + 36 + (tonumber(shift) or 0)))
+        end
 
         local function updateMenu()
-            navFrame.Visible = pageCount > 0
             navFrame.CanvasPosition = Vector2.new(0,0)
         end
         local function openPage(name)
@@ -6020,7 +6022,8 @@ function JL:Window(opts)
                     item.Button.TextColor3 = selected and ACCENTS[1] or C.txt
                 end
             end
-            navFrame.Visible = pageCount > 0
+            if pageCount > 0 and JL._setToolsRail then JL._setToolsRail(true) end
+            navFrame.Visible = pageCount > 0 and JL._toolsRailOpen == true
             return true
         end
         local function closePage()
@@ -6237,6 +6240,80 @@ function JL:Window(opts)
     end
     refreshSubscriptionBadge()
     JL:OnTierChanged(refreshSubscriptionBadge)
+
+    -- Animated tools rail: the wrench is kept in its own reserved header slot,
+    -- separate from search, minimize, unload and addon top-bar buttons.
+    local toolsButton = Instance.new("TextButton")
+    toolsButton.Name = "JLToolsRailButton"
+    toolsButton.Size = UDim2.new(0,28,0,28)
+    toolsButton.Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + 8,0,5)
+    toolsButton.BackgroundColor3 = C.panel
+    toolsButton.BorderSizePixel = 0
+    toolsButton.AutoButtonColor = false
+    toolsButton.Text = ""
+    toolsButton.Parent = topBar
+    toolsButton.ZIndex = 83
+    corner(8,toolsButton); stroke(C.border,1,toolsButton)
+    local toolsIcon = mkIcon(toolsButton,"wrench",16,84)
+    toolsIcon.AnchorPoint = Vector2.new(.5,.5)
+    toolsIcon.Position = UDim2.new(.5,0,.5,0)
+    toolsIcon.Size = UDim2.new(0,16,0,16)
+    if toolsIcon:IsA("TextLabel") then toolsIcon.TextColor3 = C.dim end
+    local toolsDot = Instance.new("Frame")
+    toolsDot.Name = "JLToolsRailDot"
+    toolsDot.Size = UDim2.new(0,6,0,6)
+    toolsDot.Position = UDim2.new(0,toolsButton.Position.X.Offset + 10,0,54)
+    toolsDot.BackgroundColor3 = ACCENTS[1]
+    toolsDot.BorderSizePixel = 0
+    toolsDot.Visible = false
+    toolsDot.ZIndex = 85
+    toolsDot.Parent = topBar
+    corner(3,toolsDot)
+    local toolsDivider = Instance.new("Frame")
+    toolsDivider.Name = "JLToolsRailDivider"
+    toolsDivider.Size = UDim2.new(0,1,0,20)
+    toolsDivider.Position = UDim2.new(0,toolsButton.Position.X.Offset + 35,0,49)
+    toolsDivider.BackgroundColor3 = C.border
+    toolsDivider.BorderSizePixel = 0
+    toolsDivider.Visible = false
+    toolsDivider.ZIndex = 84
+    toolsDivider.Parent = topBar
+    local toolsRailOpen = false
+    local baseTabPos = TABPOS
+    local function setToolsRail(open)
+        open = open == true and pageCount > 0
+        if toolsRailOpen == open then return end
+        toolsRailOpen = open
+        JL._toolsRailOpen = open
+        local railX = toolsButton.Position.X.Offset + 42
+        local railWidth = math.max(0, CWW - railX - PADIN - 8)
+        navFrame.Parent = topBar
+        navFrame.Position = UDim2.new(0,railX,0,44)
+        navFrame.Size = UDim2.new(0,railWidth,0,30)
+        navFrame.Visible = open
+        navFrame.ZIndex = 84
+        toolsDot.Visible = open
+        toolsDivider.Visible = open
+        local shift = open and 38 or 0
+        local targetPos = UDim2.new(0,PADIN,0,PADIN + 36 + shift)
+        TABPOS = targetPos
+        for _,frame in pairs(tabFrames) do
+            frame.Position = targetPos
+            frame.Size = UDim2.new(1,-2*PADIN,1,-2*PADIN-36-shift)
+        end
+        if JL._secondaryRelayout then pcall(JL._secondaryRelayout,shift) end
+        tw(topBar,{Size = UDim2.new(0,CWW,0,open and 80 or 42)},.28,Enum.EasingStyle.Quint)
+        tw(toolsIcon,{Rotation = open and 45 or 0},.28,Enum.EasingStyle.Back)
+        tw(toolsButton,{Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + (open and 10 or 8),0,open and 7 or 5)},.28,Enum.EasingStyle.Quint)
+        tw(toolsDot,{Position = UDim2.new(0,toolsButton.Position.X.Offset - (open and 5 or 0),0,open and 55 or 54),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+        tw(toolsDivider,{Position = UDim2.new(0,railX - 8,0,49),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+        navFrame.CanvasPosition = Vector2.new(0,0)
+    end
+    toolsButton.MouseEnter:Connect(function() if not touchLast() then tw(toolsButton,{BackgroundColor3=C.btnHov},.12) end end)
+    toolsButton.MouseLeave:Connect(function() tw(toolsButton,{BackgroundColor3=C.panel},.12) end)
+    toolsButton.MouseButton1Click:Connect(function() setToolsRail(not toolsRailOpen) end)
+    JL._setToolsRail = setToolsRail
+
     subscriptionBadge.MouseEnter:Connect(function()
         if not touchLast() then tw(subscriptionBadge,{BackgroundColor3 = C.btnHov},.1) end
     end)
