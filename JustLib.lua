@@ -6230,6 +6230,7 @@ function JL:Window(opts)
     subscriptionBadge.ZIndex = 80
     corner(7,subscriptionBadge)
     local subscriptionBadgeStroke = stroke(C.border,1,subscriptionBadge)
+    local toolsButton
     local function refreshSubscriptionBadge()
         local info = JL:GetSubscriptionInfo()
         local label = info.Name or "Free"
@@ -6240,13 +6241,14 @@ function JL:Window(opts)
         subscriptionBadge.Text = label
         subscriptionBadge.TextColor3 = tierColor
         subscriptionBadgeStroke.Color = info.Tier and tierColor or C.border
+        if toolsButton then toolsButton.Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + 8,0,toolsRailOpen and 7 or 5) end
     end
     refreshSubscriptionBadge()
     JL:OnTierChanged(refreshSubscriptionBadge)
 
     -- Animated tools rail: the wrench is kept in its own reserved header slot,
     -- separate from search, minimize, unload and addon top-bar buttons.
-    local toolsButton = Instance.new("TextButton")
+    toolsButton = Instance.new("TextButton")
     toolsButton.Name = "JLToolsRailButton"
     toolsButton.Size = UDim2.new(0,28,0,28)
     toolsButton.Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + 8,0,5)
