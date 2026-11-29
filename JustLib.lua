@@ -6338,13 +6338,28 @@ function JL:Window(opts)
             if navStroke then
                 tw(navStroke,{Transparency = open and 0 or 1},.24,Enum.EasingStyle.Quint)
             end
+            for _,item in ipairs(navFrame:GetChildren()) do
+                if item:IsA("TextButton") then
+                    if open then item.BackgroundTransparency = 1 end
+                    tw(item,{BackgroundTransparency = open and 0 or 1},.26,Enum.EasingStyle.Quint)
+                    for _,part in ipairs(item:GetDescendants()) do
+                        if part:IsA("TextLabel") then
+                            if open then part.TextTransparency = 1 end
+                            tw(part,{TextTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                        elseif part:IsA("ImageLabel") then
+                            if open then part.ImageTransparency = 1 end
+                            tw(part,{ImageTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                        end
+                    end
+                end
+            end
             railTween.Completed:Connect(function()
                 if not toolsRailOpen then navFrame.Visible = false end
             end)
             railTween:Play()
         else
             -- A repeated sync must not snap the active animation to its end state.
-            navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
+            if open then navFrame.Visible = (tonumber(JL._secondaryPageCount) or 0) > 0 end
         end
         toolsDot.Visible = open
         toolsDivider.Visible = open
