@@ -5994,8 +5994,12 @@ function JL:Window(opts)
         end
         local function closePage()
             if not host.Visible then return false end
-            host.Visible = false; current = nil
-            if previous and tabFrames[previous] then switchToTab(previous) end
+            if previous and tabFrames[previous] then
+                switchToTab(previous)
+            else
+                host.Visible = false
+                current = nil
+            end
             return true
         end
         _closeSecondaryView = function() if not host.Visible then return false end; host.Visible = false; current = nil; return true end
