@@ -10091,17 +10091,16 @@ function JL:Window(opts)
         planScroll.BorderSizePixel = 0
         planScroll.ScrollBarThickness = 3
         planScroll.ScrollBarImageColor3 = C.border
-        planScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+        planScroll.ScrollingDirection = Enum.ScrollingDirection.X
         planScroll.CanvasSize = UDim2.new(0,0,0,0)
+        planScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
         planScroll.Parent = subFrame
         local planLayout = Instance.new("UIListLayout")
-        planLayout.Padding = UDim.new(0,9)
+        planLayout.FillDirection = Enum.FillDirection.Horizontal
+        planLayout.Padding = UDim.new(0,12)
         planLayout.SortOrder = Enum.SortOrder.LayoutOrder
         planLayout.Parent = planScroll
-        pad(2,2,2,6,planScroll)
-        planLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            planScroll.CanvasSize = UDim2.new(0,0,0,planLayout.AbsoluteContentSize.Y + 8)
-        end)
+        pad(0,0,0,10,planScroll)
         local previousSubscriptionTab
         local function returnFromSubscriptions()
             if previousSubscriptionTab and tabFrames[previousSubscriptionTab] then
@@ -10134,45 +10133,63 @@ function JL:Window(opts)
                 local included = not isFree and not active and JL:HasTier(tier.Name)
                 local card = Instance.new("Frame")
                 card.Name = isFree and "FreePlan" or ("Plan_" .. tostring(tier.Name))
-                card.Size = UDim2.new(1,-4,0,154)
+                card.Size = UDim2.new(0,208,1,-6)
                 card.BackgroundColor3 = C.pHdr
                 card.BorderSizePixel = 0
                 card.LayoutOrder = index
                 card.Parent = planScroll
-                corner(10,card)
-                local cardStroke = stroke(active and color or C.border,active and 2 or 1,card)
-                local accent = Instance.new("Frame")
-                accent.Size = UDim2.new(0,3,1,-20)
-                accent.Position = UDim2.new(0,0,0,10)
-                accent.BackgroundColor3 = color
-                accent.BorderSizePixel = 0
-                accent.Parent = card
-                corner(2,accent)
-                local name = newTxt({Parent=card,Text=tostring(tier.Name or "Plan"),Font=GB,Size=15,Color=isFree and C.txt or color,Sz=UDim2.new(1,-150,0,21),Pos=UDim2.new(0,14,0,11)})
+                corner(12,card)
+                stroke(active and color or C.border,active and 2 or 1,card)
+                local art = Instance.new("Frame")
+                art.Size = UDim2.new(1,0,0,108)
+                art.BackgroundColor3 = color
+                art.BorderSizePixel = 0
+                art.Parent = card
+                art:SetAttribute("JLNoRepaint",true)
+                corner(12,art)
+                local artGradient = Instance.new("UIGradient")
+                artGradient.Color = ColorSequence.new(color,color:Lerp(Color3.new(0,0,0),0.55))
+                artGradient.Rotation = 90
+                artGradient.Parent = art
+                if tier.Image then
+                    local image = Instance.new("ImageLabel")
+                    image.Size = UDim2.new(1,0,1,0)
+                    image.BackgroundTransparency = 1
+                    image.ScaleType = Enum.ScaleType.Crop
+                    image.Parent = art
+                    local imageId = tostring(tier.Image)
+                    if imageId:match("^%d+$") then imageId = "rbxassetid://" .. imageId end
+                    image.Image = imageId
+                    image:SetAttribute("JLNoRepaint",true)
+                else
+                    local artLetter = newTxt({Parent=art,Text=tostring(tier.Name or "P"):sub(1,1):upper(),Font=GB,Size=44,Color=Color3.new(1,1,1),XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,0,1,0)})
+                    artLetter:SetAttribute("JLNoRepaint",true)
+                end
+                local name = newTxt({Parent=card,Text=tostring(tier.Name or "Plan"),Font=GB,Size=21,Color=color,Sz=UDim2.new(1,-20,0,26),Pos=UDim2.new(0,12,0,116)})
                 local tagline = tier.Tagline
                 if tagline and tagline ~= "" then
-                    newTxt({Parent=card,Text=tostring(tagline),Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(1,-150,0,14),Pos=UDim2.new(0,14,0,34)})
+                    newTxt({Parent=card,Text=tostring(tagline),Font=GM,Size=10,Color=C.dim,Sz=UDim2.new(1,-20,0,14),Pos=UDim2.new(0,12,0,143)})
                 end
                 local description = tier.Description
                 if tier.Perks then
                     local perkLines = {}
                     for _,perk in ipairs(tier.Perks) do perkLines[#perkLines + 1] = "• " .. tostring(perk) end
-                    description = table.concat(perkLines,"\n")
+                    description = table.concat(perkLines,"\\n")
                 end
                 if isFree and not description then description = "Core library features, available to everyone." end
                 if description and description ~= "" then
-                    local desc = newTxt({Parent=card,Text=tostring(description),Font=GM,Size=10,Color=C.txt,Wrap=true,Sz=UDim2.new(1,-170,0,48),Pos=UDim2.new(0,14,0,55)})
+                    local desc = newTxt({Parent=card,Text=tostring(description),Font=GM,Size=11,Color=C.txt,Wrap=true,XAlign=Enum.TextXAlignment.Left,Sz=UDim2.new(1,-24,0,74),Pos=UDim2.new(0,12,0,164)})
                     desc.TextYAlignment = Enum.TextYAlignment.Top
                 end
                 local action = Instance.new("Frame")
                 action.Name = "PlanAction"
-                action.Size = UDim2.new(0,128,0,58)
-                action.Position = UDim2.new(1,-140,0,48)
+                action.Size = UDim2.new(1,-24,0,64)
+                action.Position = UDim2.new(0,12,1,-74)
                 action.BackgroundTransparency = 1
                 action.Parent = card
                 local function actionButton(label,callback,primary)
                     local button = Instance.new("TextButton")
-                    button.Size = UDim2.new(1,0,0,30)
+                    button.Size = UDim2.new(1,0,0,36)
                     button.Position = UDim2.new(0,0,0,14)
                     button.BackgroundColor3 = primary and color or C.btnBg
                     button.BorderSizePixel = 0
