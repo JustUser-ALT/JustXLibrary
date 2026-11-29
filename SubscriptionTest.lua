@@ -60,9 +60,13 @@ local ok, result = xpcall(function()
         error("JL:Window() did not return a window")
     end
 
+    -- Register Preview so the More menu can be tested alongside Membership.
+    local Preview = JL:Preview({ Title = "JustX Preview", Icon = "eye" })
+
     local test = {
         Library = JL,
-        Window = Window
+        Window = Window,
+        Preview = Preview
     }
 
     function test.Open()
@@ -71,6 +75,14 @@ local ok, result = xpcall(function()
             warn("[Subscription Test] OpenSubscriptions() returned false")
         end
         return opened
+    end
+
+    function test.OpenPreview()
+        if Preview and Preview.Open then
+            Preview:Open()
+            return true
+        end
+        return false
     end
 
     function test.Destroy()
@@ -88,8 +100,10 @@ local ok, result = xpcall(function()
     local opened = test.Open()
     print("[Subscription Test] Loaded JustLib " .. tostring(JL.Version))
     print("[Subscription Test] Paid tiers configured: 0")
+    print("[Subscription Test] Preview registered: " .. tostring(Preview and not Preview.IsStub))
     print("[Subscription Test] Membership page opened: " .. tostring(opened))
-    print("[Subscription Test] Reopen with: getgenv().JustXSubscriptionTest.Open()")
+    print("[Subscription Test] Reopen Membership with: getgenv().JustXSubscriptionTest.Open()")
+    print("[Subscription Test] Open Preview with: getgenv().JustXSubscriptionTest.OpenPreview()")
     print("[Subscription Test] Cleanup with: getgenv().JustXSubscriptionTest.Destroy()")
 
     return test
