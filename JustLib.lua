@@ -10539,6 +10539,16 @@ function JL:Window(opts)
         end
     end
     buildSubscriptionUi()
+    -- Preview may be created before JL:Window(). In that order its module
+    -- cannot register a Secondary page yet, so attach it now that Win and
+    -- the tools rail are fully initialized.
+    if JL._preview and JL._preview.alive and not JL._preview._tab
+        and type(JL._preview._build) == "function" then
+        local ok, result = pcall(JL._preview._build, JL._preview)
+        if not ok then
+            warn("[JustLib] Deferred Preview registration failed: " .. tostring(result))
+        end
+    end
     trackedDefer(function()
         if _dead or activeTabId then return end
         local id = settingsTabId
