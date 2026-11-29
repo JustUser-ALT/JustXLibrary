@@ -5988,15 +5988,18 @@ function JL:Window(opts)
         navLayout.Padding = UDim.new(0,6)
         navLayout.SortOrder = Enum.SortOrder.LayoutOrder
         navLayout.Parent = navFrame
-        newTxt({Parent=navFrame,Text="TOOLS",Font=GB,Size=8,Color=C.dim,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(0,44,1,0),Z=90}).LayoutOrder = 0
+        pad(8,8,0,0,navFrame)
 
+        -- A compact close control lives inside the secondary rail instead of
+        -- floating over the main header/version label.
         local back = Instance.new("TextButton")
-        back.Name = "BackToMain"
-        back.Size = UDim2.new(0,34,0,30); back.Position = UDim2.new(0,SBW+GAP+PADIN,0,PADIN+3)
-        back.BackgroundColor3 = C.pHdr; back.BorderSizePixel = 0
-        back.AutoButtonColor = false; back.Text = "‹"; back.Font = GB
-        back.TextSize = 22; back.TextColor3 = C.txt; back.Visible = false
-        back.ZIndex = 91; back.Parent = win
+        back.Name = "SecondaryClose"
+        back.Size = UDim2.new(0,28,0,28)
+        back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0
+        back.AutoButtonColor = false; back.Text = "×"; back.Font = GB
+        back.TextSize = 18; back.TextColor3 = C.dim; back.Visible = false
+        back.LayoutOrder = 9999
+        back.ZIndex = 93; back.Parent = navFrame
         corner(8,back); stroke(C.border,1,back)
 
         local body = Instance.new("Frame")
@@ -6050,7 +6053,10 @@ function JL:Window(opts)
             host.Visible = false; back.Visible = false; current = nil
             return true
         end
-        back.MouseButton1Click:Connect(closePage)
+        back.MouseButton1Click:Connect(function()
+            closePage()
+            if JL._setToolsRail then JL._setToolsRail(false) end
+        end)
 
         function Win:Secondary(options)
             options = options or {}
@@ -6296,7 +6302,7 @@ function JL:Window(opts)
     toolsDivider.ZIndex = 84
     toolsDivider.Parent = topBar
     local toolsRailOpen = false
-    local baseTabPos = TABPOS
+    local railTween
     local function setToolsRail(open)
         local navFrame = JL._secondaryNavFrame
         open = open == true
@@ -6305,16 +6311,42 @@ function JL:Window(opts)
         toolsRailOpen = open
         JL._toolsRailOpen = open
         local railX = toolsButton.Position.X.Offset + 42
-        local railWidth = math.max(0, CWW - railX - PADIN - 8)
+        local railWidth = math.min(
+            math.max(0,CWW - railX - PADIN - 8),
+            22 + (tonumber(JL._secondaryPageCount) or 0) * 126
+                + math.max(0,(tonumber(JL._secondaryPageCount) or 0) - 1) * 6 + 28
+        )
         navFrame.Parent = topBar
-        navFrame.Position = UDim2.new(0,railX,0,43)
-        navFrame.Visible = (open or stateChanged) and (tonumber(JL._secondaryPageCount) or 0) > 0
+        navFrame.Position = UDim2.new(0,railX,0,open and 47 or 43)
         navFrame.ZIndex = 84
+        navFrame.CanvasPosition = Vector2.new(0,0)
         if stateChanged then
-            navFrame.Size = UDim2.new(0,railWidth,0,open and 0 or 32)
-            tw(navFrame,{Size = UDim2.new(0,railWidth,0,open and 32 or 0)},.32,Enum.EasingStyle.Quint)
+            if railTween then pcall(function() railTween:Cancel() end) end
+            navFrame.Visible = (tonumber(JL._secondaryPageCount) or 0) > 0
+            if open then
+                navFrame.Size = UDim2.new(0,railWidth,0,0)
+                navFrame.BackgroundTransparency = 1
+                local navStroke = navFrame:FindFirstChildOfClass("UIStroke")
+                if navStroke then navStroke.Transparency = 1 end
+            end
+            railTween = TS:Create(navFrame,TweenInfo.new(.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{
+                Size = UDim2.new(0,railWidth,0,open and 32 or 0),
+                Position = UDim2.new(0,railX,0,43),
+                BackgroundTransparency = open and 0.08 or 1
+            })
+            local navStroke = navFrame:FindFirstChildOfClass("UIStroke")
+            if navStroke then
+                tw(navStroke,{Transparency = open and 0 or 1},.24,Enum.EasingStyle.Quint)
+            end
+            railTween.Completed:Connect(function()
+                if not toolsRailOpen then navFrame.Visible = false end
+            end)
+            railTween:Play()
         else
+            -- A repeated sync must not snap the active animation to its end state.
+            navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
             navFrame.Size = UDim2.new(0,railWidth,0,open and 32 or 0)
+            navFrame.Position = UDim2.new(0,railX,0,43)
         end
         toolsDot.Visible = open
         toolsDivider.Visible = open
@@ -6325,25 +6357,16 @@ function JL:Window(opts)
             tw(frame,{
                 Position = targetPos,
                 Size = UDim2.new(1,-2*PADIN,1,-2*PADIN-36-shift)
-            },.28,Enum.EasingStyle.Quint)
+            },.38,Enum.EasingStyle.Quint)
         end
         if JL._secondaryRelayout then pcall(JL._secondaryRelayout,shift) end
-        tw(topBar,{Size = UDim2.new(0,CWW,0,open and 80 or 42)},.32,Enum.EasingStyle.Quint)
-        tw(toolsIcon,{Rotation = open and 45 or 0},.28,Enum.EasingStyle.Back)
-        tw(toolsButton,{Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + (open and 10 or 8),0,open and 7 or 5)},.28,Enum.EasingStyle.Quint)
+        tw(topBar,{Size = UDim2.new(0,CWW,0,open and 80 or 42)},.38,Enum.EasingStyle.Quint)
+        tw(toolsIcon,{Rotation = open and 45 or 0},.32,Enum.EasingStyle.Back)
+        tw(toolsButton,{Position = UDim2.new(0,52 + subscriptionBadge.Size.X.Offset + (open and 10 or 8),0,open and 7 or 5)},.32,Enum.EasingStyle.Quint)
         tw(toolsDot,{Position = UDim2.new(0,toolsButton.Position.X.Offset - (open and 5 or 0),0,open and 55 or 54),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         tw(toolsDivider,{Position = UDim2.new(0,railX - 8,0,49),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
-        navFrame.CanvasPosition = Vector2.new(0,0)
-        if not stateChanged then
-            -- Update page visibility/geometry without replaying the animation.
-            navFrame.Visible = open and (tonumber(JL._secondaryPageCount) or 0) > 0
-            navFrame.Parent = topBar
-            navFrame.Position = UDim2.new(0,railX,0,43)
-            navFrame.Size = UDim2.new(0,railWidth,0,open and 32 or 0)
-            return
-        end
         if JL._toolsSearchPanel then
-            tw(JL._toolsSearchPanel,{Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)},.28,Enum.EasingStyle.Quint)
+            tw(JL._toolsSearchPanel,{Position = UDim2.new(1,-(PADIN + 102 + math.max(160,math.min(260,CWW - 2*PADIN))),0,open and 80 or 38)},.38,Enum.EasingStyle.Quint)
         end
     end
     toolsButton.MouseEnter:Connect(function() if not touchLast() then tw(toolsButton,{BackgroundColor3=C.btnHov},.12) end end)
