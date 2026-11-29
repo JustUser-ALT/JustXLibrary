@@ -49,7 +49,12 @@ local ok, result = xpcall(function()
         error("JL:Window() did not return a window")
     end
 
-    local Preview = JL:GetPreview()
+    local Preview
+    for _ = 1, 80 do
+        Preview = JL:GetPreview()
+        if Preview then break end
+        task.wait(0.125)
+    end
     if not Preview or Preview.IsStub then
         error("Default Preview did not initialize; check the [JustLib] PreviewUI warning above")
     end
