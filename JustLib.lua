@@ -5818,7 +5818,9 @@ function JL:Window(opts)
         if u.label then u.label.TextColor3 = col end
         u.ind.Visible = active
     end
+    local _closeSecondaryView
     local function switchToTab(id)
+        if _closeSecondaryView then _closeSecondaryView() end
         local prev = activeTabId
         if prev == id then return end
         local dir = (prev and id > prev) and 1 or -1
@@ -5952,6 +5954,78 @@ function JL:Window(opts)
         if JL._activeBadge == badge2 then JL._activeBadge = nil end
     end
     local Win = {}
+    do
+        local pages, current, previous = {}, nil, nil
+        local host = Instance.new("Frame")
+        host.Name = "JLSecondaryHost"; host.Size = UDim2.new(1,0,1,0); host.BackgroundTransparency = 1
+        host.Visible = false; host.ClipsDescendants = true; host.Parent = content
+        local bar = Instance.new("Frame")
+        bar.Size = UDim2.new(1,-2*PADIN,0,28); bar.Position = UDim2.new(0,PADIN,0,4); bar.BackgroundTransparency = 1; bar.Parent = host
+        local back = Instance.new("TextButton")
+        back.Size = UDim2.new(0,30,0,26); back.BackgroundColor3 = C.btnBg; back.BorderSizePixel = 0; back.AutoButtonColor = false
+        back.Text = "‹"; back.Font = GB; back.TextSize = 20; back.TextColor3 = C.txt; back.Parent = bar; corner(7,back); stroke(C.border,1,back)
+        local list = Instance.new("Frame")
+        list.Size = UDim2.new(1,-38,1,0); list.Position = UDim2.new(0,38,0,0); list.BackgroundTransparency = 1; list.Parent = bar
+        local layout = Instance.new("UIListLayout")
+        layout.FillDirection = Enum.FillDirection.Horizontal; layout.Padding = UDim.new(0,6); layout.Parent = list
+        local body = Instance.new("Frame")
+        body.Size = UDim2.new(1,-2*PADIN,1,-(PADIN+36)); body.Position = TABPOS; body.BackgroundTransparency = 1
+        body.ClipsDescendants = true; body.Parent = host
+        local function openPage(name)
+            local page = pages[name]; if not page then return false end
+            if not host.Visible then previous = activeTabId end
+            current = name; host.Visible = true
+            for _,frame in pairs(tabFrames) do frame.Visible = false end
+            for id in pairs(tabUI) do styleTab(id,false) end
+            for key,item in pairs(pages) do
+                local selected = key == name
+                item.Frame.Visible = selected
+                item.Button.BackgroundColor3 = selected and Color3.fromRGB(24,44,74) or C.btnBg
+                item.Button.TextColor3 = selected and ACCENTS[1] or C.dim
+            end
+            return true
+        end
+        local function closePage()
+            if not host.Visible then return false end
+            host.Visible = false; current = nil
+            if previous and tabFrames[previous] then switchToTab(previous) end
+            return true
+        end
+        _closeSecondaryView = function() host.Visible = false; current = nil end
+        back.MouseButton1Click:Connect(closePage)
+        function Win:Secondary(options)
+            options = options or {}
+            local name = tostring(options.Name or options.Title or ("Page " .. tostring(#pages+1)))
+            if pages[name] then return pages[name].Object end
+            local button = Instance.new("TextButton")
+            button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
+            button.Size = UDim2.new(0,math.max(76,math.min(150,#name*8+34)),1,0)
+            button.BackgroundColor3 = C.btnBg; button.BorderSizePixel = 0; button.AutoButtonColor = false
+            button.Text = (options.Icon and (tostring(options.Icon) .. "  ") or "") .. name
+            button.Font = GB; button.TextSize = 10; button.TextColor3 = C.dim; button.Parent = list; corner(7,button)
+            local frame = Instance.new("Frame")
+            frame.Name = "SecondaryPage_" .. name:gsub("[^%w_]", "")
+            frame.Size = UDim2.new(1,0,1,0); frame.BackgroundTransparency = 1; frame.Visible = false; frame.Parent = body
+            local object = {Frame=frame,Name=name}
+            function object:Select() return openPage(name) end
+            function object:IsSelected() return current == name end
+            function object:Remove()
+                if not pages[name] then return end
+                if current == name then closePage() end
+                pages[name] = nil; button:Destroy(); frame:Destroy()
+            end
+            pages[name] = {Button=button,Frame=frame,Object=object}
+            button.MouseButton1Click:Connect(function() openPage(name) end)
+            if type(options.Content) == "function" then
+                local ok,err = pcall(options.Content,frame,object)
+                if not ok then warn("[JustLib Secondary] " .. name .. ": " .. tostring(err)) end
+            end
+            return object
+        end
+        function Win:OpenSecondary(name) return openPage(tostring(name)) end
+        function Win:CloseSecondary() return closePage() end
+        function Win:GetSecondary(name) return pages[tostring(name)] and pages[tostring(name)].Object or nil end
+    end
     function Win:Open() if not isOpen then openW() end end
     function Win:Close() if isOpen then closeW() end end
     function Win:Toggle() if isOpen then closeW() else openW() end end
@@ -10044,7 +10118,7 @@ function JL:Window(opts)
     -- JL:Window() local registers (Luau/Lua has a 200-register function limit).
     local function buildSubscriptionUi()
         -- Membership is an internal library page, not a separate ScreenGui or popup.
-        local subTab = Win:Tab({Name = "Subscriptions", Icon = "gem", Hidden = true, Tooltip = "Membership"})
+        local subTab = Win:Secondary({Name = "Membership", Icon = "gem"})
         local subFrame = subTab.Frame
         local subHeader = Instance.new("Frame")
         subHeader.Name = "JLSubscriptionHeader"
