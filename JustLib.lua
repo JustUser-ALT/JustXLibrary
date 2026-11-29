@@ -6315,6 +6315,9 @@ function JL:Window(opts)
         tw(toolsDot,{Position = UDim2.new(0,toolsButton.Position.X.Offset - (open and 5 or 0),0,open and 55 or 54),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         tw(toolsDivider,{Position = UDim2.new(0,railX - 8,0,49),BackgroundTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
         navFrame.CanvasPosition = Vector2.new(0,0)
+        if JL._toolsSearchPanel then
+            JL._toolsSearchPanel.Position = UDim2.new(1,-(PADIN + 102 + searchWidth),0,open and 80 or 38)
+        end
     end
     toolsButton.MouseEnter:Connect(function() if not touchLast() then tw(toolsButton,{BackgroundColor3=C.btnHov},.12) end end)
     toolsButton.MouseLeave:Connect(function() tw(toolsButton,{BackgroundColor3=C.panel},.12) end)
@@ -6389,7 +6392,8 @@ function JL:Window(opts)
     local searchPanel = Instance.new("Frame")
     searchPanel.Name = "JLGlobalSearchPanel"
     searchPanel.Size = UDim2.new(0,searchWidth,0,0)
-    searchPanel.Position = UDim2.new(1,-(PADIN + 102 + searchWidth),0,38)
+    searchPanel.Position = UDim2.new(1,-(PADIN + 102 + searchWidth),0,toolsRailOpen and 80 or 38)
+    JL._toolsSearchPanel = searchPanel
     searchPanel.BackgroundColor3 = C.panel
     searchPanel.BorderSizePixel = 0
     searchPanel.Visible = false
