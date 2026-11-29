@@ -6223,7 +6223,7 @@ function JL:Window(opts)
     topBarDividerMask.Parent = topBar
     topBarDividerMask.ZIndex = 72
     corner(12,topBarDividerMask)
-    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,1,0),Pos=UDim2.new(0,10,0,0),Z=80})
+    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,0,30),Pos=UDim2.new(0,10,0,0),Z=80})
     topBarVersion.TextTruncate = Enum.TextTruncate.AtEnd
     local subscriptionBadge = Instance.new("TextButton")
     subscriptionBadge.Name = "JLSubscriptionBadge"
@@ -6306,8 +6306,8 @@ function JL:Window(opts)
         local railX = toolsButton.Position.X.Offset + 42
         local railWidth = math.min(
             math.max(0,CWW - railX - PADIN - 8),
-            22 + (tonumber(JL._secondaryPageCount) or 0) * 126
-                + math.max(0,(tonumber(JL._secondaryPageCount) or 0) - 1) * 6 + 28
+            16 + (tonumber(JL._secondaryPageCount) or 0) * 126
+                + math.max(0,(tonumber(JL._secondaryPageCount) or 0) - 1) * 6
         )
         navFrame.Parent = topBar
         navFrame.Position = UDim2.new(0,railX,0,43)
