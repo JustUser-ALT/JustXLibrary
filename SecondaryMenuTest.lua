@@ -1,5 +1,5 @@
 -- JustX Library 5.0.0 — Secondary Menu / Preview test loader
--- Tests Preview registration BEFORE JL:Window(), then the top-bar tools rail.
+-- Tests automatic Preview creation from JL:Window() without calling JL:Preview().
 -- Execute this file in your Roblox executor.
 
 local env = (getgenv and getgenv()) or _G
@@ -38,19 +38,8 @@ end
 local ok, result = xpcall(function()
     local JL = loadLibrary()
 
-    -- IMPORTANT: create Preview BEFORE the window.
-    -- This specifically exercises the deferred Secondary registration fix.
-    local Preview = JL:Preview({
-        Title = "Secondary Menu Test",
-        Subtitle = "Preview registration and tools rail",
-        TabName = "Preview",
-        Icon = "eye"
-    })
-
-    if not Preview or Preview.IsStub then
-        error("Preview module failed to load; check the [JustLib] PreviewUI warning above")
-    end
-
+    -- Do NOT call JL:Preview(). The library must create its built-in Preview
+    -- destination automatically as part of normal window initialization.
     local Window = JL:Window({
         Title = "Secondary Menu Test",
         IconProvider = "lucide"
@@ -58,6 +47,11 @@ local ok, result = xpcall(function()
 
     if not Window then
         error("JL:Window() did not return a window")
+    end
+
+    local Preview = JL:GetPreview()
+    if not Preview or Preview.IsStub then
+        error("Default Preview did not initialize; check the [JustLib] PreviewUI warning above")
     end
 
     -- Add visible sample content so the Preview page is easy to identify.
@@ -142,7 +136,7 @@ local ok, result = xpcall(function()
     Preview:Open()
 
     print("[Secondary Menu Test] Loaded JustLib " .. tostring(JL.Version))
-    print("[Secondary Menu Test] Preview created BEFORE JL:Window(): true")
+    print("[Secondary Menu Test] Preview auto-created by JL:Window(): true (JL:Preview() was not called)")
     print("[Secondary Menu Test] Preview registered: " .. tostring(Preview._tab ~= nil))
     print("[Secondary Menu Test] Preview content: 2 sample cards")
     print("[Secondary Menu Test] The tools rail should be expanded. Click the wrench to collapse/reopen it.")
