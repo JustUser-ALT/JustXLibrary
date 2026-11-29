@@ -5975,6 +5975,8 @@ function JL:Window(opts)
         navFrame.BackgroundTransparency = 1; navFrame.BorderSizePixel = 0
         navFrame.Visible = false; navFrame.ZIndex = 84; navFrame.Parent = win
         navFrame.ClipsDescendants = true
+        JL._secondaryNavFrame = navFrame
+        JL._secondaryPageCount = 0
         navFrame.ScrollBarThickness = 0
         navFrame.ScrollingDirection = Enum.ScrollingDirection.X
         navFrame.AutomaticCanvasSize = Enum.AutomaticSize.X
@@ -6050,6 +6052,7 @@ function JL:Window(opts)
             local button
             if showInMenu then
                 pageCount = pageCount + 1
+                JL._secondaryPageCount = pageCount
                 button = Instance.new("TextButton")
                 button.Name = "Secondary_" .. name:gsub("[^%w_]", "")
                 button.Size = UDim2.new(0,104,0,28)
@@ -6281,7 +6284,9 @@ function JL:Window(opts)
     local toolsRailOpen = false
     local baseTabPos = TABPOS
     local function setToolsRail(open)
-        open = open == true and pageCount > 0
+        local navFrame = JL._secondaryNavFrame
+        open = open == true and (tonumber(JL._secondaryPageCount) or 0) > 0
+        if not navFrame then return end
         if toolsRailOpen == open then return end
         toolsRailOpen = open
         JL._toolsRailOpen = open
