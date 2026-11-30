@@ -5575,17 +5575,17 @@ function JL:Window(opts)
     local vp = cam and cam.ViewportSize or Vector2.new(1280,720)
     local labelsOn = cfgGet("_sidebar_labels", opts.SidebarLabels == true)
     local SBW, GAP, PADIN, COLGAP = (labelsOn and 64 or 42), 10, 8, 8
-    local CWW = math.clamp(opts.Width or 640, 340, math.max(340, vp.X - SBW - GAP - 30))
+    local sectionsMode = tostring(cfgGet("_sections_per_page", "Auto"))
+    if sectionsMode ~= "2" and sectionsMode ~= "3" and sectionsMode ~= "4" then sectionsMode = "Auto" end
+    local maxCWW = math.max(340, vp.X - SBW - GAP - 30)
+    local targetColumns = sectionsMode == "Auto" and (maxCWW >= (150 * 4 + COLGAP * 3 + PADIN * 2 + 8) and 4 or 2) or tonumber(sectionsMode)
+    local requiredCWW = targetColumns * 150 + (targetColumns - 1) * COLGAP + PADIN * 2 + 8
+    local CWW = math.clamp(math.max(opts.Width or 640, requiredCWW), 340, maxCWW)
     local WH  = math.clamp(opts.Height or 420, 240, math.max(240, vp.Y - 30))
     local WW  = SBW + GAP + CWW
     local IW  = CWW - 2 * PADIN
-    local sectionsMode = tostring(cfgGet("_sections_per_page", "Auto"))
-    if sectionsMode ~= "2" and sectionsMode ~= "3" and sectionsMode ~= "4" then sectionsMode = "Auto" end
-    local VIS = sectionsMode == "Auto" and math.clamp(opts.Columns or 3, 1, 6) or tonumber(sectionsMode)
+    local VIS = targetColumns
     local usable = IW - 8
-    if sectionsMode == "Auto" then
-        while VIS > 1 and (usable - (VIS - 1) * COLGAP) / VIS < 150 do VIS = VIS - 1 end
-    end
     local colW = math.floor((usable - (VIS - 1) * COLGAP) / VIS)
     local listW = usable
     local animOn    = cfgGet("_anim", true)
@@ -9202,7 +9202,7 @@ function JL:Window(opts)
             backdropV = v; if opts.Backdrop ~= false then backdrop.BackgroundTransparency = 1 - v / 100 end
         end)
         local function addSectionsPerPage(sf)
-            local _,ctrl = mkRow(sf, "Sections per Page", "Number of side-by-side columns in Grid tabs. Auto adapts to the window; fixed values keep the selected column count. Takes effect after restarting the hub.", 210)
+            local _,ctrl = mkRow(sf, "Sections per Page", "Auto uses 4 columns on wide screens and 2 on narrow screens. Fixed 2, 3 or 4 expands the library to fit where the screen allows. Restart the hub to apply.", 210)
             local modes = {"Auto","2","3","4"}
             local currentMode = tostring(cfgGet("_sections_per_page", "Auto"))
             if currentMode ~= "2" and currentMode ~= "3" and currentMode ~= "4" then currentMode = "Auto" end
@@ -9217,7 +9217,7 @@ function JL:Window(opts)
             pick.Parent = ctrl
             corner(7,pick); stroke(C.border,1,pick)
             local function paintMode()
-                pick.Text = "  " .. currentMode .. "                                      v"
+                pick.Text = currentMode == "Auto" and "  Auto   ·   Click to change" or ("  " .. currentMode .. " sections   ·   Click to change")
             end
             local function setMode(value)
                 currentMode = tostring(value)
