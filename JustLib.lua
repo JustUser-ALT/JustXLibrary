@@ -5577,14 +5577,15 @@ function JL:Window(opts)
     local SBW, GAP, PADIN, COLGAP = (labelsOn and 64 or 42), 10, 8, 8
     local sectionsMode = tostring(cfgGet("_sections_per_page", "Auto"))
     if sectionsMode ~= "2" and sectionsMode ~= "3" and sectionsMode ~= "4" then sectionsMode = "Auto" end
-    local maxCWW = math.max(340, vp.X - SBW - GAP - 30)
-    local targetColumns = sectionsMode == "Auto" and (maxCWW >= (150 * 4 + COLGAP * 3 + PADIN * 2 + 8) and 4 or 2) or tonumber(sectionsMode)
-    local requiredCWW = targetColumns * 150 + (targetColumns - 1) * COLGAP + PADIN * 2 + 8
-    local CWW = math.clamp(math.max(opts.Width or 640, requiredCWW), 340, maxCWW)
+    local VIS = sectionsMode == "Auto"
+        and (vp.X - SBW - GAP - 30 >= (150 * 4 + COLGAP * 3 + PADIN * 2 + 8) and 4 or 2)
+        or tonumber(sectionsMode)
+    local CWW = math.clamp(math.max(opts.Width or 640,
+        VIS * 150 + (VIS - 1) * COLGAP + PADIN * 2 + 8),
+        340, math.max(340, vp.X - SBW - GAP - 30))
     local WH  = math.clamp(opts.Height or 420, 240, math.max(240, vp.Y - 30))
     local WW  = SBW + GAP + CWW
     local IW  = CWW - 2 * PADIN
-    local VIS = targetColumns
     local usable = IW - 8
     local colW = math.floor((usable - (VIS - 1) * COLGAP) / VIS)
     local listW = usable
