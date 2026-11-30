@@ -6115,7 +6115,11 @@ function JL:Window(opts)
                 if not ok then warn("[JustLib Secondary] " .. name .. ": " .. tostring(err)) end
             end
             if button then button.MouseButton1Click:Connect(function()
-                openPage(name)
+                if current == name and host.Visible then
+                    closePage()
+                else
+                    openPage(name)
+                end
             end) end
             return object
         end
@@ -9213,7 +9217,7 @@ function JL:Window(opts)
             pick.Parent = ctrl
             corner(7,pick); stroke(C.border,1,pick)
             local function paintMode()
-                pick.Text = "  " .. currentMode .. "                          ▾"
+                pick.Text = "  " .. currentMode .. "                                      v"
             end
             local function setMode(value)
                 currentMode = tostring(value)
