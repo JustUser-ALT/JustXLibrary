@@ -5580,9 +5580,11 @@ function JL:Window(opts)
     local VIS = sectionsMode == "Auto"
         and (vp.X - SBW - GAP - 30 >= (150 * 4 + COLGAP * 3 + PADIN * 2 + 8) and 4 or 2)
         or tonumber(sectionsMode)
-    local CWW = math.clamp(math.max(opts.Width or 640,
-        VIS * 150 + (VIS - 1) * COLGAP + PADIN * 2 + 8),
-        340, math.max(340, vp.X - SBW - GAP - 30))
+    local CWW = VIS >= 3
+        and math.max(340, vp.X - SBW - GAP - 30)
+        or math.clamp(math.max(opts.Width or 640,
+            VIS * 150 + (VIS - 1) * COLGAP + PADIN * 2 + 8),
+            340, math.max(340, vp.X - SBW - GAP - 30))
     local WH  = math.clamp(opts.Height or 420, 240, math.max(240, vp.Y - 30))
     local WW  = SBW + GAP + CWW
     local IW  = CWW - 2 * PADIN
