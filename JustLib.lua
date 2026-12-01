@@ -1713,7 +1713,7 @@ JL._bridge = {
     C = C, ACCENTS = ACCENTS, cfgGet = cfgGet, cfgSet = cfgSet, cfgHas = cfgHas,
     keep = keep, tw = tw, icon = resolveIcon,
     hasIconPack = function() return JL._iconPack ~= nil end,
-    loadIconPack = function() return JL:LoadIconPack(opts.IconPackURL, opts.IconProvider or "lucide") end,
+    loadIconPack = function() return JL:LoadIconPack(JL._iconPackURL, JL._preferredIconProvider or JL._iconProvider or "lucide") end,
     track = function(resource, cleanup) return JL:Track(resource, cleanup) end,
     connect = function(signal, callback) return JL:Connect(signal, callback) end,
     spawn = trackedSpawn, delay = trackedDelay, defer = trackedDefer,
@@ -5395,7 +5395,9 @@ function JL:Window(opts)
     local windowBuildStarted = os.clock()
     local iconLoadStarted = os.clock()
     if not JL._iconPack then
-        local iconProvider = tostring(opts.IconProvider or "lucide")
+        JL._iconPackURL = opts.IconPackURL
+    JL._preferredIconProvider = tostring(opts.IconProvider or "lucide")
+    local iconProvider = tostring(opts.IconProvider or "lucide")
         warn("[JustLib Icons] Startup: scheduling provider=" .. iconProvider)
         local iconThread = trackedSpawn(function()
             warn("[JustLib Icons] Startup: loader task entered")
