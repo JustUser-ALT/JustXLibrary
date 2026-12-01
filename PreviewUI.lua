@@ -1959,11 +1959,13 @@ function M:_build()
 	if B.hasIconPack and not B.hasIconPack() then
 		task.spawn(function()
 			local t0 = os.clock()
-			while self.alive and self._R and not B.hasIconPack() and os.clock() - t0 < 20 do
-				task.wait(0.25)
+			while self.alive and self._R and not B.hasIconPack() and os.clock() - t0 < 24 do
+				if B.loadIconPack then pcall(B.loadIconPack) end
+				if not B.hasIconPack() then task.wait(1) end
 			end
 			if self.alive and self._R and B.hasIconPack() then
 				ICON_STATS.missing = {}
+				ICON_STATS.seen = {}
 				self:_construct()
 			end
 		end)
@@ -2140,12 +2142,25 @@ function M:_construct()
 	corner(logo, 10)
 	centerIcon(logo, self.Icon, 20, Color3.new(1, 1, 1))
 	logo.Activated:Connect(function() self:_openPalette() end)
-	local sweep = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = V2(0, 1), Position = U2(0, 14, 1, 0), Size = U2(1, -28, 0, 2) }, R.top)
+	local sweepTrack = new("Frame", {
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.78, BorderSizePixel = 0,
+		AnchorPoint = V2(0, 1), Position = U2(0, 14, 1, 0), Size = U2(1, -28, 0, 1),
+	}, R.top)
+	local sweep = new("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+		Position = U2(0, -88, 0, -1), Size = U2(0, 88, 0, 3),
+	}, sweepTrack)
 	local sweepG = new("UIGradient", {
-		Color = ColorSequence.new(T.accent), Offset = V2(-1, 0),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }),
+		Color = ColorSequence.new(T.accent:Lerp(Color3.new(1, 1, 1), 0.25)),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.45),
+			NumberSequenceKeypoint.new(0.5, 0.05), NumberSequenceKeypoint.new(0.82, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
 	}, sweep)
-	TS:Create(sweepG, TweenInfo.new(3.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Offset = V2(1, 0) }):Play()
+	TS:Create(sweep, TweenInfo.new(2.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false), {
+		Position = U2(1, 0, 0, -1),
+	}):Play()
 	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 14, Position = UDim2.fromOffset(52, 6), Size = UDim2.fromOffset(150, 18), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
 	R.sub = txt("TextLabel", {
 		Text = self._opts.Subtitle or "Advanced development tools", TextSize = 11, TextColor3 = T.dim,
@@ -2706,7 +2721,7 @@ end
 function M:_constructAssets(R)
 	R.assetsPage = new("Frame", { Name = "assets", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), Visible = false }, R.pages)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
-	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 38) }, R.gridCol)
+	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 42) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, -92, 1, 0), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
@@ -2835,13 +2850,13 @@ function M:_renderChips()
 		local on = (item.tab == self._activeTab)
 		local b = txt("TextButton", {
 			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = item.name, Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 1, 0), LayoutOrder = i,
+			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 32), Position = U2(0, 0, 0, 5), LayoutOrder = i,
 		}, R.chips)
-		corner(b, 12)
+		corner(b, 10)
 		pad(b, 32, 14, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(-22, 11)
+		ic.Position = UDim2.fromOffset(-22, 8)
 		b.Activated:Connect(function()
 			self._activeTab = item.tab
 			self:_renderChips()
