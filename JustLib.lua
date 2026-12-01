@@ -6779,8 +6779,35 @@ function JL:Window(opts)
                 end
             end
             local function goPage(p)
-                currentPage = math.clamp(math.floor(tonumber(p) or 1),1,numPages())
-                for i,g in ipairs(groups) do g.frame.Visible = (i == currentPage) end
+                local previousPage = currentPage
+                local nextPage = math.clamp(math.floor(tonumber(p) or 1),1,numPages())
+                if nextPage == previousPage then
+                    for i,g in ipairs(groups) do g.frame.Visible = (i == currentPage) end
+                    paintPager()
+                    return
+                end
+                currentPage = nextPage
+                local oldFrame = groups[previousPage] and groups[previousPage].frame
+                local newFrame = groups[nextPage] and groups[nextPage].frame
+                if oldFrame and newFrame and animOn then
+                    local direction = nextPage > previousPage and 1 or -1
+                    local offset = math.clamp(pageW * 0.045, 18, 42) * direction
+                    newFrame.Position = UDim2.new(0,offset,0,0)
+                    newFrame.Visible = true
+                    tw(newFrame,{Position=UDim2.new(0,0,0,0)},.22,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+                    tw(oldFrame,{Position=UDim2.new(0,-offset,0,0)},.18,Enum.EasingStyle.Quart,Enum.EasingDirection.In)
+                    task.delay(.19,function()
+                        if currentPage == nextPage and oldFrame.Parent then
+                            oldFrame.Visible = false
+                            oldFrame.Position = UDim2.new(0,0,0,0)
+                        end
+                    end)
+                else
+                    for i,g in ipairs(groups) do
+                        g.frame.Visible = (i == currentPage)
+                        g.frame.Position = UDim2.new(0,0,0,0)
+                    end
+                end
                 scroll.CanvasPosition = Vector2.new(0,0)
                 paintPager()
             end
