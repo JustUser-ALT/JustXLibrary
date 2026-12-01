@@ -5968,11 +5968,13 @@ function JL:Window(opts)
         if JL._activeBadge == badge2 then JL._activeBadge = nil end
     end
     local Win = {}
+    JL._gridLayouts = {}
     do
         local pages, current, previous, pageCount = {}, nil, nil, 0
         local host = Instance.new("Frame")
         host.Name = "JLSecondaryHost"; host.Size = UDim2.new(0,CWW,0,WH); host.Position = UDim2.new(0,SBW+GAP,0,0); host.BackgroundTransparency = 1
         host.Visible = false; host.ClipsDescendants = true; host.Parent = win
+        JL._secondaryHost = host
 
         -- Secondary pages are revealed by the animated tools rail in the top bar.
         local navFrame = Instance.new("Frame")
@@ -6735,6 +6737,7 @@ function JL:Window(opts)
             return sc
         end
         if typ == "Grid" then
+            JL._gridLayouts = JL._gridLayouts or {}
             -- Grid pages are independent, overlapping viewports. Pagination switches
             -- visibility instead of horizontally scrolling a shared canvas.
             local scroll = mkScroll(Enum.ScrollingDirection.Y)
@@ -6859,8 +6862,9 @@ function JL:Window(opts)
                         local maxH = 0
                         for index,g in ipairs(groups) do
                             local groupH = 0
-                            for ci=1,VIS do
+                            for ci=1,4 do
                                 local col = g.cols[ci]
+                                col.F.Visible = ci <= VIS
                                 col.F.Size = UDim2.new(0,colW,0,col.F.Size.Y.Offset)
                                 col.F.Position = UDim2.new(0,(ci-1)*(colW+COLGAP),0,0)
                                 local h = unscaleWin(col.L.AbsoluteContentSize.Y)
@@ -6902,14 +6906,15 @@ function JL:Window(opts)
                 row.Position = UDim2.new(0,0,0,divider and (divider.Size.Y.Offset+9) or 0)
                 row.BackgroundTransparency = 1
                 row.Parent = frame
-                local g = {frame=frame,divider=divider,row=row,cols={}}
-                for ci=1,VIS do
+                local g = {frame=frame,divider=divider,row=row,cols={},entries={}}
+                for ci=1,4 do
                     local colFrame = Instance.new("Frame")
                     colFrame.Name = "Column"..ci
                     colFrame.Size = UDim2.new(0,colW,0,0)
                     colFrame.Position = UDim2.new(0,(ci-1)*(colW+COLGAP),0,0)
                     colFrame.BackgroundTransparency = 1
                     colFrame.Parent = row
+                    colFrame.Visible = ci <= VIS
                     local layout = Instance.new("UIListLayout")
                     layout.FillDirection = Enum.FillDirection.Vertical
                     layout.Padding = UDim.new(0,8)
@@ -6954,6 +6959,12 @@ function JL:Window(opts)
                 else
                     result=makeSection(col.F,sopts.Title or "Section",sg,col.count,colW,sopts,uiScale,attachTip,hubConfig)
                 end
+                if result and result.Panel then
+                    local scaler = Instance.new("UIScale")
+                    scaler.Scale = 1
+                    scaler.Parent = result.Panel
+                    g.entries[#g.entries+1] = {Panel=result.Panel,Requested=sopts.Column,Scale=scaler,BaseWidth=colW,BaseHeight=result.Panel.Size.Y.Offset}
+                end
                 requestRelayout()
                 return result
             end
@@ -6962,6 +6973,31 @@ function JL:Window(opts)
             function Tab:SectionDivider(options)
                 if type(options)=="string" then options={Title=options} end
                 return newGroup(options or {})
+            end
+            JL._gridLayouts[#JL._gridLayouts+1] = function(nextVis,nextColW)
+                VIS = nextVis
+                colW = nextColW
+                for _,g in ipairs(groups) do
+                    for ci=1,4 do g.cols[ci].count = 0 end
+                    for _,entry in ipairs(g.entries) do
+                        local panel = entry.Panel
+                        if panel and panel.Parent then
+                            local oldScale = entry.Scale.Scale
+                            if oldScale <= 0 then oldScale = 1 end
+                            entry.BaseHeight = panel.Size.Y.Offset / oldScale
+                            local target = resolveCol(entry.Requested,g)
+                            local col = g.cols[target]
+                            col.count = col.count + 1
+                            panel.Parent = col.F
+                            panel.LayoutOrder = col.count
+                            local factor = nextColW / math.max(1,entry.BaseWidth)
+                            entry.Scale.Scale = factor
+                            panel.Size = UDim2.new(1,0,0,entry.BaseHeight * factor)
+                            entry.BaseWidth = nextColW
+                        end
+                    end
+                end
+                requestRelayout()
             end
             tabScrollers[id] = {cur=function() return currentPage end,go=goPage}
                 elseif typ == "Custom" then
@@ -9232,7 +9268,7 @@ function JL:Window(opts)
             backdropV = v; if opts.Backdrop ~= false then backdrop.BackgroundTransparency = 1 - v / 100 end
         end)
         local function addSectionsPerPage(sf)
-            local _,ctrl = mkRow(sf, "Sections per Page", "Auto uses 4 columns on wide screens and 2 on narrow screens. Fixed 2, 3 or 4 expands the library to fit where the screen allows. Restart the hub to apply.", 210)
+            local _,ctrl = mkRow(sf, "Sections per Page", "Auto uses 4 columns on wide screens and 2 on narrow screens. Fixed 2, 3 or 4 expands the library to fit where the screen allows. Changes apply instantly.", 210)
             local modes = {"Auto","2","3","4"}
             local currentMode = tostring(cfgGet("_sections_per_page", "Auto"))
             if currentMode ~= "2" and currentMode ~= "3" and currentMode ~= "4" then currentMode = "Auto" end
@@ -9254,6 +9290,40 @@ function JL:Window(opts)
                 if currentMode ~= "2" and currentMode ~= "3" and currentMode ~= "4" then currentMode = "Auto" end
                 paintMode()
                 cfgSet("_sections_per_page", currentMode)
+                local nextVis = currentMode == "Auto"
+                    and (vp.X - SBW - GAP - 30 >= (150 * 4 + COLGAP * 3 + PADIN * 2 + 8) and 4 or 2)
+                    or tonumber(currentMode)
+                local nextCWW = nextVis >= 3
+                    and math.max(340,vp.X - SBW - GAP - 30)
+                    or math.clamp(math.max(opts.Width or 640,nextVis * 150 + (nextVis - 1) * COLGAP + PADIN * 2 + 8),340,math.max(340,vp.X - SBW - GAP - 30))
+                local nextIW = nextCWW - 2 * PADIN
+                local nextUsable = nextIW - 8
+                local nextColW = math.floor((nextUsable - (nextVis - 1) * COLGAP) / nextVis)
+                if nextVis ~= VIS or nextCWW ~= CWW then
+                    VIS, CWW, WW, IW, usable = nextVis, nextCWW, SBW + GAP + nextCWW, nextIW, nextUsable
+                    colW, listW = nextColW, nextUsable
+                    local targetSize = UDim2.new(0,WW,0,WH)
+                    if animOn then
+                        tw(win,{Size=targetSize},.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+                        tw(backdrop,{Size=UDim2.new(0,CWW,0,WH)},.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+                        tw(content,{Size=UDim2.new(0,CWW,0,WH)},.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+                        if JL._secondaryHost then tw(JL._secondaryHost,{Size=UDim2.new(0,CWW,0,WH)},.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out) end
+                        if topBar then tw(topBar,{Size=UDim2.new(0,CWW,0,topBar.Size.Y.Offset)},.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out) end
+                    else
+                        win.Size = targetSize
+                        backdrop.Size = UDim2.new(0,CWW,0,WH)
+                        content.Size = UDim2.new(0,CWW,0,WH)
+                        if JL._secondaryHost then JL._secondaryHost.Size = UDim2.new(0,CWW,0,WH) end
+                        if topBar then topBar.Size = UDim2.new(0,CWW,0,topBar.Size.Y.Offset) end
+                    end
+                    for _,reflow in ipairs(JL._gridLayouts or {}) do pcall(reflow,nextVis,nextColW) end
+                    if JL._setToolsRail then pcall(JL._setToolsRail,JL._toolsRailOpen == true) end
+                    if AM and AM.panel then
+                        local panelW = math.min(math.max(300,CWW-8),440)
+                        AM.panel.Size = UDim2.new(0,panelW,1,0)
+                        AM.panel.Position = UDim2.new(0,SBW+GAP+CWW-panelW,0,0)
+                    end
+                end
             end
             pick.MouseButton1Click:Connect(function()
                 local index = table.find(modes,currentMode) or 1
