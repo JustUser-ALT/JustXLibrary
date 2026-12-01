@@ -6975,6 +6975,7 @@ function JL:Window(opts)
                 return newGroup(options or {})
             end
             JL._gridLayouts[#JL._gridLayouts+1] = function(nextVis,nextColW)
+                local previousVis = VIS
                 VIS = nextVis
                 colW = nextColW
                 for _,g in ipairs(groups) do
@@ -6998,6 +6999,22 @@ function JL:Window(opts)
                     end
                 end
                 requestRelayout()
+                if nextVis > previousVis then
+                    task.delay(.04,function()
+                        if not tabFrame or not tabFrame.Parent then return end
+                        for _,g in ipairs(groups) do
+                            for ci=previousVis+1,nextVis do
+                                local col = g.cols[ci]
+                                if col and col.F then
+                                    local targetX = (ci-1)*(nextColW+COLGAP)
+                                    col.F.Visible = true
+                                    col.F.Position = UDim2.new(0,targetX+22,0,0)
+                                    tw(col.F,{Position=UDim2.new(0,targetX,0,0)},.24,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+                                end
+                            end
+                        end
+                    end)
+                end
             end
             tabScrollers[id] = {cur=function() return currentPage end,go=goPage}
                 elseif typ == "Custom" then
