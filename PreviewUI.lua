@@ -230,7 +230,7 @@ local function resolveIcon(name)
 	end
 	for _, n in ipairs(tries) do
 		local ok, value = pcall(B.icon, n)
-		if ok and value ~= nil then
+		if ok and value ~= nil and tostring(value) ~= tostring(n) then
 			if not ICON_STATS.seen then ICON_STATS.seen = {} end
 			if not ICON_STATS.seen[name] then
 				ICON_STATS.seen[name] = true
@@ -1959,7 +1959,7 @@ function M:_build()
 	if B.hasIconPack and not B.hasIconPack() then
 		task.spawn(function()
 			local t0 = os.clock()
-			while self.alive and self._R and not B.hasIconPack() and os.clock() - t0 < 24 do
+			while self.alive and self._R and not B.hasIconPack() and os.clock() - t0 < 60 do
 				if B.loadIconPack then pcall(B.loadIconPack) end
 				if not B.hasIconPack() then task.wait(1) end
 			end
@@ -2142,26 +2142,6 @@ function M:_construct()
 	corner(logo, 10)
 	centerIcon(logo, self.Icon, 20, Color3.new(1, 1, 1))
 	logo.Activated:Connect(function() self:_openPalette() end)
-	local sweepTrack = new("Frame", {
-		BackgroundColor3 = T.accent, BackgroundTransparency = 0.68, BorderSizePixel = 0,
-		AnchorPoint = V2(0, 1), Position = U2(0, 14, 1, 0), Size = U2(1, -28, 0, 2),
-		ClipsDescendants = true,
-	}, R.top)
-	local sweep = new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-		Position = U2(0, -104, 0, 0), Size = U2(0, 104, 0, 2),
-	}, sweepTrack)
-	new("UIGradient", {
-		Color = ColorSequence.new(T.accent:Lerp(Color3.new(1, 1, 1), 0.32)),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.16, 0.32),
-			NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.84, 0.32),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, sweep)
-	TS:Create(sweep, TweenInfo.new(3.1, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
-		Position = U2(1, 0, 0, 0),
-	}):Play()
 	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 14, Position = UDim2.fromOffset(52, 6), Size = UDim2.fromOffset(150, 18), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
 	R.sub = txt("TextLabel", {
 		Text = self._opts.Subtitle or "Advanced development tools", TextSize = 11, TextColor3 = T.dim,
@@ -2173,6 +2153,25 @@ function M:_construct()
 	}, R.top)
 	corner(searchBox, 10)
 	stroke(searchBox, T.border, 1, 0.3)
+	local searchGlow = stroke(searchBox, T.accent, 1.5, 0.12)
+	local searchGlowGradient = new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, T.accent),
+			ColorSequenceKeypoint.new(0.42, T.accent:Lerp(Color3.new(1, 1, 1), 0.85)),
+			ColorSequenceKeypoint.new(0.58, T.accent:Lerp(Color3.new(1, 1, 1), 0.85)),
+			ColorSequenceKeypoint.new(1, T.accent),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.92),
+			NumberSequenceKeypoint.new(0.42, 0.18),
+			NumberSequenceKeypoint.new(0.58, 0.18),
+			NumberSequenceKeypoint.new(1, 0.92),
+		}),
+		Rotation = 0,
+	}, searchGlow)
+	TS:Create(searchGlowGradient, TweenInfo.new(3.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
+		Rotation = 360,
+	}):Play()
 	local lens = mkIcon(searchBox, "search", 16, T.dim)
 	lens.Position = UDim2.fromOffset(10, 9)
 	R.search = txt("TextBox", {
