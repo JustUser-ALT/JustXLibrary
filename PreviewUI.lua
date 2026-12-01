@@ -2143,23 +2143,24 @@ function M:_construct()
 	centerIcon(logo, self.Icon, 20, Color3.new(1, 1, 1))
 	logo.Activated:Connect(function() self:_openPalette() end)
 	local sweepTrack = new("Frame", {
-		BackgroundColor3 = T.accent, BackgroundTransparency = 0.78, BorderSizePixel = 0,
-		AnchorPoint = V2(0, 1), Position = U2(0, 14, 1, 0), Size = U2(1, -28, 0, 1),
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.68, BorderSizePixel = 0,
+		AnchorPoint = V2(0, 1), Position = U2(0, 14, 1, 0), Size = U2(1, -28, 0, 2),
+		ClipsDescendants = true,
 	}, R.top)
 	local sweep = new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-		Position = U2(0, -88, 0, -1), Size = U2(0, 88, 0, 3),
+		Position = U2(0, -104, 0, 0), Size = U2(0, 104, 0, 2),
 	}, sweepTrack)
-	local sweepG = new("UIGradient", {
-		Color = ColorSequence.new(T.accent:Lerp(Color3.new(1, 1, 1), 0.25)),
+	new("UIGradient", {
+		Color = ColorSequence.new(T.accent:Lerp(Color3.new(1, 1, 1), 0.32)),
 		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.45),
-			NumberSequenceKeypoint.new(0.5, 0.05), NumberSequenceKeypoint.new(0.82, 0.45),
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.16, 0.32),
+			NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.84, 0.32),
 			NumberSequenceKeypoint.new(1, 1),
 		}),
 	}, sweep)
-	TS:Create(sweep, TweenInfo.new(2.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false), {
-		Position = U2(1, 0, 0, -1),
+	TS:Create(sweep, TweenInfo.new(3.1, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
+		Position = U2(1, 0, 0, 0),
 	}):Play()
 	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 14, Position = UDim2.fromOffset(52, 6), Size = UDim2.fromOffset(150, 18), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
 	R.sub = txt("TextLabel", {
@@ -2721,12 +2722,13 @@ end
 function M:_constructAssets(R)
 	R.assetsPage = new("Frame", { Name = "assets", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), Visible = false }, R.pages)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
-	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 42) }, R.gridCol)
+	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, -92, 1, 0), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 0, 0, 2), Size = U2(1, -92, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
-	listLayout(R.chips, 6, true)
+	local chipLayout = listLayout(R.chips, 6, true)
+	chipLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	local views = new("Frame", { BackgroundTransparency = 1, AnchorPoint = V2(1, 0), Position = U2(1, 0, 0, 0), Size = UDim2.fromOffset(86, 38) }, chipRow)
 	local gridBtn = mkIconButton(views, "layout-grid", 38, function() self._listMode = false; B.cfgSet("_pv_list", false); self:_rebuildCards() end)
 	local listBtn = mkIconButton(views, "list", 38, function() self._listMode = true; B.cfgSet("_pv_list", true); self:_rebuildCards() end)
@@ -2850,13 +2852,13 @@ function M:_renderChips()
 		local on = (item.tab == self._activeTab)
 		local b = txt("TextButton", {
 			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = item.name, Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 32), Position = U2(0, 0, 0, 5), LayoutOrder = i,
+			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 36), LayoutOrder = i,
 		}, R.chips)
 		corner(b, 10)
 		pad(b, 32, 14, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(-22, 8)
+		ic.Position = UDim2.fromOffset(-22, 10)
 		b.Activated:Connect(function()
 			self._activeTab = item.tab
 			self:_renderChips()
