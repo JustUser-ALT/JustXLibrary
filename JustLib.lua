@@ -6908,8 +6908,9 @@ function JL:Window(opts)
                 row.Parent = frame
                 local g = {frame=frame,divider=divider,row=row,cols={},entries={}}
                 for ci=1,4 do
-                    local colFrame = Instance.new("Frame")
+                    local colFrame = Instance.new("CanvasGroup")
                     colFrame.Name = "Column"..ci
+                    colFrame.GroupTransparency = 0
                     colFrame.Size = UDim2.new(0,colW,0,0)
                     colFrame.Position = UDim2.new(0,(ci-1)*(colW+COLGAP),0,0)
                     colFrame.BackgroundTransparency = 1
@@ -7008,8 +7009,9 @@ function JL:Window(opts)
                                 if col and col.F then
                                     local targetX = (ci-1)*(nextColW+COLGAP)
                                     col.F.Visible = true
+                                    col.F.GroupTransparency = 1
                                     col.F.Position = UDim2.new(0,targetX+22,0,0)
-                                    tw(col.F,{Position=UDim2.new(0,targetX,0,0)},.24,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+                                    tw(col.F,{Position=UDim2.new(0,targetX,0,0),GroupTransparency=0},.26,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
                                 end
                             end
                         end
