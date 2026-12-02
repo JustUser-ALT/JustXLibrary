@@ -211,8 +211,16 @@ local function createIconsModule(deps)
             image.ImageRectSize = typeof(asset.ImageRectSize) == "Vector2" and asset.ImageRectSize or Vector2.zero
             image.ImageColor3 = label.TextColor3
             image.Visible = true
-            label.Text = ""
-            label.TextTransparency = 1
+            if not image:GetAttribute("JLLoadFallbackBound") then
+                image:SetAttribute("JLLoadFallbackBound", true)
+                image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+                    if label.Parent then
+                        label.TextTransparency = image.IsLoaded and 1 or 0
+                    end
+                end)
+            end
+            label.Text = ICON_GLYPHS[entry.name] or "◇"
+            label.TextTransparency = image.IsLoaded and 1 or 0
             return true
         end
         if image then image.Visible = false end
