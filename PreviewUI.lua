@@ -2726,7 +2726,7 @@ function M:_constructAssets(R)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
 	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 8, 0, 2), Size = U2(1, -104, 1, -4), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 12, 0, 2), Size = U2(1, -108, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
 	local chipLayout = listLayout(R.chips, 6, true)
