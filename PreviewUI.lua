@@ -2081,6 +2081,11 @@ function M:_applyTopbar()
 	local hide = self._mode ~= "wide" and self._pageId == "assets" and self._drawerOpen == true
 	local foot = self._mode ~= "compact"
 	R.top.Visible = not hide
+	local assetsToolbar = self._pageId == "assets" and not hide
+	R.toolbarPanel.Visible = assetsToolbar
+	R.top.BackgroundTransparency = assetsToolbar and 1 or 0
+	R.topStroke.Transparency = assetsToolbar and 1 or 0.3
+	R.topGlow.Enabled = not assetsToolbar
 	R.foot.Visible = foot
 	local top, bottom = hide and 0 or 56, foot and 32 or 0
 	R.pages.Position = U2(0, 0, 0, top)
@@ -2145,10 +2150,30 @@ function M:_construct()
 	R.statusVer = txt("TextLabel", { Text = "v" .. M.Version, TextSize = 11, TextColor3 = T.dim, Position = UDim2.fromOffset(22, 16), Size = U2(1, -22, 0, 16) }, R.status)
 
 	R.main = new("Frame", { Name = "Main", BackgroundTransparency = 1 }, ui)
+	R.toolbarPanel = new("Frame", { Name = "AssetsToolbarPanel", BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1, 0, 0, 104), Visible = false, ClipsDescendants = true }, R.main)
+	corner(R.toolbarPanel, 14)
+	stroke(R.toolbarPanel, T.border, 1, 0.3)
+	local toolbarGlow = stroke(R.toolbarPanel, T.accent, 1.5, 0.12)
+	local toolbarGradient = new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, T.accent),
+			ColorSequenceKeypoint.new(0.25, T.accent:Lerp(Color3.new(1, 1, 1), 0.8)),
+			ColorSequenceKeypoint.new(0.5, T.accent),
+			ColorSequenceKeypoint.new(0.75, T.accent:Lerp(Color3.new(1, 1, 1), 0.8)),
+			ColorSequenceKeypoint.new(1, T.accent),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(0.25, 0.12),
+			NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(0.75, 0.12),
+			NumberSequenceKeypoint.new(1, 0.82),
+		}), Rotation = 0,
+	}, toolbarGlow)
+	TS:Create(toolbarGradient, TweenInfo.new(4.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), { Rotation = 360 }):Play()
 	R.top = new("Frame", { Name = "Top", BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1, 0, 0, 48), ClipsDescendants = true }, R.main)
 	corner(R.top, 14)
-	stroke(R.top, T.border, 1, 0.3)
+	R.topStroke = stroke(R.top, T.border, 1, 0.3)
 	local topGlow = stroke(R.top, T.accent, 1.5, 0.14)
+	R.topGlow = topGlow
 	local topGlowGradient = new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, T.accent),
@@ -2736,7 +2761,7 @@ function M:_constructAssets(R)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
 	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 18, 0, 2), Size = U2(1, -114, 1, -4), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 24, 0, 2), Size = U2(1, -120, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
 	local chipLayout = listLayout(R.chips, 6, true)
@@ -2746,7 +2771,7 @@ function M:_constructAssets(R)
 	local listBtn = mkIconButton(views, "list", 38, function() self._listMode = true; B.cfgSet("_pv_list", true); self:_rebuildCards() end)
 	listBtn.Position = UDim2.fromOffset(44, 0)
 	R.gridScroll = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 46), Size = U2(1, 0, 1, -46),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 48), Size = U2(1, 0, 1, -48),
 		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, R.gridCol)
