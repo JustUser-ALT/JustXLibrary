@@ -2002,16 +2002,18 @@ end
 --------------------------------------------------------------------
 function M:_dims()
 	local W, H
-	if B.getContentSize then
-		local ok, w, h = pcall(B.getContentSize)
-		if ok and type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
-			W, H = w, h
-		end
-	end
-	if not W and self._root then
+	-- Secondary pages can be narrower than the host window; measure the actual
+	-- Preview root first instead of using the full library window dimensions.
+	if self._root then
 		local s, k = self._root.AbsoluteSize, curScale()
 		if s.X > 0 and s.Y > 0 then
 			W, H = s.X / k, s.Y / k
+		end
+	end
+	if not W and B.getContentSize then
+		local ok, w, h = pcall(B.getContentSize)
+		if ok and type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
+			W, H = w, h
 		end
 	end
 	return W or 624, H or 404
