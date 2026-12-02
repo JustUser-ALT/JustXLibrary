@@ -293,7 +293,7 @@ local function mkIcon(parent, icon, size, color)
 	end
 	local textValue = glyph
 	if type(textValue) ~= "string" or textValue == "" or textValue == "[]" or textValue == "□" then
-		textValue = FALLBACK_GLYPHS[type(raw) == "string" and raw or ""] or (type(raw) == "string" and raw or "")
+		textValue = FALLBACK_GLYPHS[type(raw) == "string" and raw or ""] or "◇"
 	end
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size), Text = tostring(textValue),
@@ -2742,7 +2742,7 @@ function M:_constructAssets(R)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
 	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 0, 0, 2), Size = U2(1, -100, 1, -4), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 8, 0, 2), Size = U2(1, -108, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
 	local chipLayout = listLayout(R.chips, 6, true)
@@ -2840,7 +2840,7 @@ function M:_fitGrid()
 		local minCell = math.clamp(self._minCell or 140, 100, 240)
 		local cols = math.max(1, math.floor((w + gap) / (minCell + gap)))
 		local cw = math.floor((w - gap * (cols - 1)) / cols)
-		layout.CellSize = UDim2.fromOffset(cw, math.floor(cw * 0.95) + 44)
+		layout.CellSize = UDim2.fromOffset(cw, math.floor(cw * 0.95) + 58)
 		layout.CellPadding = UDim2.fromOffset(gap, gap)
 	end
 end
@@ -2869,7 +2869,7 @@ function M:_renderChips()
 	for i, item in ipairs(list) do
 		local on = (item.tab == self._activeTab)
 		local b = txt("TextButton", {
-			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = item.name, Font = GM, TextSize = 13,
+			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 13,
 			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 36), LayoutOrder = i,
 		}, R.chips)
 		corner(b, 10)
@@ -2877,6 +2877,12 @@ function M:_renderChips()
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
 		ic.Position = UDim2.fromOffset(10, 10)
+		local caption = txt("TextLabel", {
+			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 13,
+			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(32, 0), Size = U2(0, 0, 1, 0), AutomaticSize = AUTO_X,
+		}, b)
+		caption.ZIndex = b.ZIndex + 1
 		b.Activated:Connect(function()
 			self._activeTab = item.tab
 			self:_renderChips()
