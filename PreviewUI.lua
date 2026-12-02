@@ -2840,7 +2840,7 @@ function M:_fitGrid()
 		local minCell = math.clamp(self._minCell or 140, 100, 240)
 		local cols = math.max(1, math.floor((w + gap) / (minCell + gap)))
 		local cw = math.floor((w - gap * (cols - 1)) / cols)
-		layout.CellSize = UDim2.fromOffset(cw, math.floor(cw * 0.95) + 58)
+		layout.CellSize = UDim2.fromOffset(cw, math.floor(cw * 0.95) + 44)
 		layout.CellPadding = UDim2.fromOffset(gap, gap)
 	end
 end
