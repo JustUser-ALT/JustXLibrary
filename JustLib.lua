@@ -6241,7 +6241,7 @@ function JL:Window(opts)
     topBarDividerMask.Parent = topBar
     topBarDividerMask.ZIndex = 72
     corner(12,topBarDividerMask)
-    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,1,0),Pos=UDim2.new(0,10,0,0),Z=80})
+    local topBarVersion = newTxt({Parent=topBar,Text="v" .. JL.Version,Font=GM,Size=9,Color=C.dim,Sz=UDim2.new(0,36,0,18),Pos=UDim2.new(0,10,0,12),Z=80})
     topBarVersion.TextTruncate = Enum.TextTruncate.AtEnd
     local subscriptionBadge = Instance.new("TextButton")
     subscriptionBadge.Name = "JLSubscriptionBadge"
