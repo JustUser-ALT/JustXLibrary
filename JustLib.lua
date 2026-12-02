@@ -125,6 +125,14 @@ local function createIconsModule(deps)
     local function iconAsset(name)
         local pack = JL._iconPack
         if not pack then return nil end
+        local fontAsset
+        if type(pack.GetFontAsset) == "function" then
+            local ok,value = pcall(pack.GetFontAsset, name)
+            if ok then fontAsset = value end
+        end
+        if type(fontAsset) == "table" and fontAsset.FontFace and (fontAsset.Text or fontAsset.Glyph) then
+            return {Text = tostring(fontAsset.Text or fontAsset.Glyph), FontFace = fontAsset.FontFace}
+        end
         local asset
         if type(pack.GetAsset) == "function" then
             local ok,value = pcall(pack.GetAsset, name)
