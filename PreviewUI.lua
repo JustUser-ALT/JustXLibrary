@@ -2138,6 +2138,27 @@ function M:_construct()
 	R.top = new("Frame", { Name = "Top", BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1, 0, 0, 48), ClipsDescendants = true }, R.main)
 	corner(R.top, 14)
 	stroke(R.top, T.border, 1, 0.3)
+	local topGlow = stroke(R.top, T.accent, 1.5, 0.14)
+	local topGlowGradient = new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, T.accent),
+			ColorSequenceKeypoint.new(0.25, T.accent:Lerp(Color3.new(1, 1, 1), 0.8)),
+			ColorSequenceKeypoint.new(0.5, T.accent),
+			ColorSequenceKeypoint.new(0.75, T.accent:Lerp(Color3.new(1, 1, 1), 0.8)),
+			ColorSequenceKeypoint.new(1, T.accent),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.82),
+			NumberSequenceKeypoint.new(0.25, 0.12),
+			NumberSequenceKeypoint.new(0.5, 0.72),
+			NumberSequenceKeypoint.new(0.75, 0.12),
+			NumberSequenceKeypoint.new(1, 0.82),
+		}),
+		Rotation = 0,
+	}, topGlow)
+	TS:Create(topGlowGradient, TweenInfo.new(4.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
+		Rotation = 360,
+	}):Play()
 	local logo = txt("TextButton", { BackgroundTransparency = 0, BackgroundColor3 = T.accent, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(36, 36) }, R.top)
 	corner(logo, 10)
 	centerIcon(logo, self.Icon, 20, Color3.new(1, 1, 1))
@@ -2153,25 +2174,7 @@ function M:_construct()
 	}, R.top)
 	corner(searchBox, 10)
 	stroke(searchBox, T.border, 1, 0.3)
-	local searchGlow = stroke(searchBox, T.accent, 1.5, 0.12)
-	local searchGlowGradient = new("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, T.accent),
-			ColorSequenceKeypoint.new(0.42, T.accent:Lerp(Color3.new(1, 1, 1), 0.85)),
-			ColorSequenceKeypoint.new(0.58, T.accent:Lerp(Color3.new(1, 1, 1), 0.85)),
-			ColorSequenceKeypoint.new(1, T.accent),
-		}),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.92),
-			NumberSequenceKeypoint.new(0.42, 0.18),
-			NumberSequenceKeypoint.new(0.58, 0.18),
-			NumberSequenceKeypoint.new(1, 0.92),
-		}),
-		Rotation = 0,
-	}, searchGlow)
-	TS:Create(searchGlowGradient, TweenInfo.new(3.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
-		Rotation = 360,
-	}):Play()
+	stroke(searchBox, T.border, 1, 0.22)
 	local lens = mkIcon(searchBox, "search", 16, T.dim)
 	lens.Position = UDim2.fromOffset(10, 9)
 	R.search = txt("TextBox", {
@@ -2723,7 +2726,7 @@ function M:_constructAssets(R)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
 	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 0, 0, 2), Size = U2(1, -92, 1, -4), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 4, 0, 2), Size = U2(1, -100, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
 	local chipLayout = listLayout(R.chips, 6, true)
@@ -2857,7 +2860,7 @@ function M:_renderChips()
 		pad(b, 32, 14, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(-22, 10)
+		ic.Position = UDim2.fromOffset(10, 10)
 		b.Activated:Connect(function()
 			self._activeTab = item.tab
 			self:_renderChips()
