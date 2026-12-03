@@ -437,7 +437,8 @@ local function createIconsModule(deps)
     end
 
     return {
-        Make = mkIcon
+        Make = mkIcon,
+        Resolve = resolveIcon
     }
 end
 -- Background module factory. Dependencies are injected; background state stays on the library instance.
@@ -1240,6 +1241,7 @@ local Icons = createIconsModule({
     Task = task
 })
 local mkIcon = Icons.Make
+local resolveIcon = Icons.Resolve
 local Backgrounds = createBackgroundsModule({
     JL = JL,
     Enum = Enum,

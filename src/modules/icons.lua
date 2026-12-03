@@ -232,6 +232,7 @@ local function createIconsModule(deps)
     end
 
     return {
-        Make = mkIcon
+        Make = mkIcon,
+        Resolve = resolveIcon
     }
 end
