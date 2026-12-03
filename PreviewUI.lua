@@ -204,9 +204,9 @@ local FALLBACK_GLYPHS = {
 	trash = "⌫", house = "⌂", home = "⌂", blocks = "▦", ["layout-grid"] = "▦", list = "☰",
 	["arrow-left"] = "‹", ["rotate-3d"] = "⟳", scan = "▢", download = "↓", power = "⏻", tag = "#",
 	calendar = "▤", ["hard-drive"] = "▭", ["git-branch"] = "⑂", user = "◉", ["folder-tree"] = "⌘",
-	zap = "ϟ", ["more-vertical"] = "⋮", ellipsis = "•••", eye = "◉", ["eye-off"] = "◌", crosshair = "⊕",
-	["sliders-horizontal"] = "☰", expand = "⤢", ["chevrons-down"] = "⇊", ["chevrons-up"] = "⇈", ["square-stack"] = "▤",
-	folder = "▤", code = "‹›", rewind = "◂◂", ["fast-forward"] = "▸▸", square = "■", ["repeat"] = "⟲", layers = "▱", paintbrush = "✎", ["chart-bar"] = "▥", lightbulb = "☀", cuboid = "▣", bone = "⌇", scissors = "✂",
+	zap = "ϟ", ["more-vertical"] = "⋮", ellipsis = "•••", eye = "◉", ["eye-off"] = "◌",
+	expand = "⤢", ["chevrons-down"] = "⇊", ["chevrons-up"] = "⇈", ["square-stack"] = "▤",
+	folder = "▤", code = "‹›", rewind = "◂◂", ["fast-forward"] = "▸▸", square = "■", ["repeat"] = "⟲", paintbrush = "✎", ["chart-bar"] = "▥", lightbulb = "☀", cuboid = "▣", bone = "⌇", scissors = "✂",
 }
 
 local ICON_ALIASES = {
@@ -305,15 +305,23 @@ local function mkIcon(parent, icon, size, color)
 	return label
 end
 
-local function setIconColor(ic, col)
+local function paintIcon(ic, col, instant)
 	if not ic or not ic.Parent then
 		return
 	end
 	if ic:IsA("TextLabel") then
-		tw(ic, { TextColor3 = col }, 0.18)
+		if instant then ic.TextColor3 = col else tw(ic, { TextColor3 = col }, 0.18) end
 	else
-		tw(ic, { ImageColor3 = col }, 0.18)
+		if instant then ic.ImageColor3 = col else tw(ic, { ImageColor3 = col }, 0.18) end
 	end
+	local fallback = ic:FindFirstChild("IconFallback")
+	if fallback and fallback:IsA("TextLabel") then
+		fallback.TextColor3 = col
+	end
+end
+
+local function setIconColor(ic, col)
+	paintIcon(ic, col, false)
 end
 
 local function centerIcon(parent, name, size, color)
@@ -1018,106 +1026,6 @@ local function styleViewport(vp)
 	vp.Ambient = VIEW.ambient
 	vp.LightColor = VIEW.light
 	vp.LightDirection = VIEW.lightDir
-end
-
-local function cloneSource(src)
-	local saved = {}
-	local function allow(inst)
-		local ok, old = pcall(function() return inst.Archivable end)
-		if ok then
-			saved[#saved + 1] = { inst, old }
-			pcall(function() inst.Archivable = true end)
-		end
-	end
-	allow(src)
-	for _, d in ipairs(src:GetDescendants()) do
-		allow(d)
-	end
-	local ok, c = pcall(function() return src:Clone() end)
-	for _, s in ipairs(saved) do
-		pcall(function() s[1].Archivable = s[2] end)
-	end
-	if not ok then
-		return nil
-	end
-	return c
-end
-
-local function makeModel(asset)
-	local model
-	if typeof(asset.Model) == "Instance" then
-		local c = cloneSource(asset.Model)
-		if not c then
-			return nil
-		end
-		if c:IsA("BasePart") then
-			local wrap = Instance.new("Model")
-			c.Parent = wrap
-			c = wrap
-		end
-		if not c:IsA("Model") then
-			c:Destroy()
-			return nil
-		end
-		model = c
-	elseif type(asset.Build) == "function" then
-		model = Instance.new("Model")
-		local ok, err = pcall(asset.Build, model)
-		if not ok then
-			warn("[PreviewUI] Build failed: " .. tostring(err))
-		end
-	else
-		return nil
-	end
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-		elseif d:IsA("Humanoid") then
-			pcall(function() d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
-		end
-	end
-	return model
-end
-
-local function buildStage(vp, asset, withGround)
-	local model = makeModel(asset)
-	if not model then
-		return nil
-	end
-	local world = Instance.new("WorldModel")
-	world.Parent = vp
-	model.Parent = world
-	local cf, size = model:GetBoundingBox()
-	local radius = math.max(size.Magnitude * 0.5, 0.5)
-	if withGround then
-		local d = radius * 2.4
-		new("Part", {
-			Anchored = true, CanCollide = false, Material = Enum.Material.SmoothPlastic,
-			Color = T.panel:Lerp(T.accent, 0.25), Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, d, d),
-			CFrame = CFrame.new(cf.Position.X, cf.Position.Y - size.Y / 2 - 0.08, cf.Position.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		}, world)
-	end
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 40
-	cam.Parent = vp
-	vp.CurrentCamera = cam
-	local dist = radius / math.sin(math.rad(cam.FieldOfView * 0.5)) * 1.08
-	return { model = model, world = world, cam = cam, center = cf.Position, radius = radius, dist = dist }
-end
-
-local function aimCamera(st, yaw, pitch, dist)
-	local off = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * dist
-	st.cam.CFrame = CFrame.lookAt(st.center + off, st.center)
-end
-
-local function styleViewport(vp)
-	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(165, 165, 182)
-	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(-1, -1.2, -0.8)
 end
 
 --------------------------------------------------------------------
@@ -2274,7 +2182,7 @@ function M:_styleNav(instant)
 		if instant then
 			r.btn.BackgroundTransparency = on and 0.35 or 1
 			r.label.TextColor3 = col
-			if r.icon:IsA("TextLabel") then r.icon.TextColor3 = iconCol else r.icon.ImageColor3 = iconCol end
+			paintIcon(r.icon, iconCol, true)
 		else
 			tw(r.btn, { BackgroundTransparency = on and 0.35 or 1 }, 0.15)
 			tw(r.label, { TextColor3 = col }, 0.15)
