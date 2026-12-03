@@ -5378,7 +5378,6 @@ refreshWorkspaceTabs = function()
 end
 function JL:Window(opts)
     opts = opts or {}
-    warn("[JustLib Icons] Window initialization entered")
     if opts.LoadIcons ~= nil then
         warn("[JustLib] Window option 'LoadIcons' is unsupported and ignored; icon loading is always enabled")
     end
@@ -5404,30 +5403,22 @@ function JL:Window(opts)
     local iconLoadStarted = os.clock()
     if not JL._iconPack then
         JL._iconPackURL = opts.IconPackURL
-    JL._preferredIconProvider = tostring(opts.IconProvider or "lucide")
-    local iconProvider = tostring(opts.IconProvider or "lucide")
-        warn("[JustLib Icons] Startup: scheduling provider=" .. iconProvider)
+        JL._preferredIconProvider = tostring(opts.IconProvider or "lucide")
+        local iconProvider = tostring(opts.IconProvider or "lucide")
         local iconThread = trackedSpawn(function()
-            warn("[JustLib Icons] Startup: loader task entered")
             local ok, result = pcall(function()
                 return self:LoadIconPack(opts.IconPackURL, iconProvider)
             end)
             if not ok then
                 warn("[JustLib Icons] Loader crashed: " .. tostring(result))
-            elseif not result then
-                warn("[JustLib Icons] Loader returned false")
-            else
-                warn("[JustLib Icons] Loader returned true")
             end
             if JL._perfEnabled then
-                warn("[JustLib Perf] Molto icon pack: " .. string.format("%.3f s", os.clock() - iconLoadStarted) .. " (loaded=" .. tostring(ok and result == true) .. ")")
+                warn("[JustLib Perf] Icon pack: " .. string.format("%.3f s", os.clock() - iconLoadStarted) .. " (loaded=" .. tostring(ok and result == true) .. ")")
             end
         end)
         if not iconThread then
             warn("[JustLib Icons] Startup: trackedSpawn returned nil")
         end
-    else
-        warn("[JustLib Icons] Startup: icon pack already present; skipping loader")
     end
     -- Resolve reloads by HubId. Different hubs coexist only while Multi-Hub Tabs is enabled.
     local sameHub = _workspace.Hubs[hubId]
