@@ -3094,7 +3094,7 @@ function M:_showDetailPage(id)
 		local on = pid == page.id
 		r.btn.BackgroundColor3 = on and T.cardHi or T.card
 		r.btn.TextColor3 = on and T.txt or T.dim
-		if r.icon:IsA("TextLabel") then r.icon.TextColor3 = on and T.accent or T.dim else r.icon.ImageColor3 = on and T.accent or T.dim end
+		paintIcon(r.icon, on and T.accent or T.dim, true)
 	end
 	local pr = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0) }, R.dContent)
 	self._pageRoot = pr
