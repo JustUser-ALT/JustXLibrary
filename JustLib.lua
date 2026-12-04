@@ -4015,6 +4015,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             if o.Needs and GUIDE.block(o,row,invoke) then return end
             invoke()
         end
+        local progressTween
         local function start(source,input)
             if active then return end
             active = true
@@ -4025,13 +4026,18 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             generation = generation + 1
             local token = generation
             tw(btn,{BackgroundColor3=C.btnHov},0.08)
-            tw(progress,{Size=UDim2.new(1,0,1,0)},holdTime)
-            if o.OnStart then pcall(o.OnStart,source) end
-            trackedDelay(holdTime,function()
+
+            -- The callback is driven by the exact tween that fills the progress bar.
+            -- This keeps the visual completion and Hold completion on the same clock.
+            progressTween = createTween(progress,TweenInfo.new(holdTime,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Size=UDim2.new(1,0,1,0)})
+            keep(progressTween.Completed:Connect(function(playbackState)
+                if playbackState ~= Enum.PlaybackState.Completed then return end
                 if not active or generation ~= token or completed then return end
                 completed = true
                 fire()
-            end)
+            end))
+            progressTween:Play()
+            if o.OnStart then pcall(o.OnStart,source) end
         end
         local function finish(source,input)
             if not active then return end
@@ -4047,6 +4053,10 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             activeInput = nil
             activeSource = nil
             generation = generation + 1
+            if progressTween and not wasCompleted then
+                pcall(function() progressTween:Cancel() end)
+            end
+            progressTween = nil
             tw(btn,{BackgroundColor3=btn:GetAttribute("JLHover") and C.btnHov or C.btnBg},0.1)
             tw(progress,{Size=UDim2.new(0,0,1,0)},0.12)
             if o.OnRelease then pcall(o.OnRelease,held,wasCompleted) end
