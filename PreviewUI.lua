@@ -1869,6 +1869,11 @@ function M:_build()
 	self._tab = tab
 	self._root = tab.Frame
 	self._root.ClipsDescendants = true
+	-- A stale Preview object may have built into this shared tab frame. Never
+	-- leave a second PvRoot stacked behind the current one.
+	for _, child in ipairs(self._root:GetChildren()) do
+		if child.Name == "PvRoot" then child:Destroy() end
+	end
 	self._drawerOpen = false
 	self:_cacheSettings()
 	self:_construct()
