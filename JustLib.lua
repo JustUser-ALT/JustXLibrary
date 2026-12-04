@@ -1141,6 +1141,52 @@ local ACCENTS = {
     Color3.fromRGB(72,198,138), Color3.fromRGB(255,132,72),
     Color3.fromRGB(255,72,108), Color3.fromRGB(72,208,208),
 }
+
+-- Named colors are generated from a compact base palette; shades are never stored individually.
+local COLOR_BASES = {
+    Red = Color3.fromRGB(244,67,54), Pink = Color3.fromRGB(233,30,99),
+    Purple = Color3.fromRGB(156,39,176), DeepPurple = Color3.fromRGB(103,58,183),
+    Indigo = Color3.fromRGB(63,81,181), Blue = Color3.fromRGB(33,150,243),
+    LightBlue = Color3.fromRGB(3,169,244), Cyan = Color3.fromRGB(0,188,212),
+    Teal = Color3.fromRGB(0,150,136), Green = Color3.fromRGB(76,175,80),
+    LightGreen = Color3.fromRGB(139,195,74), Lime = Color3.fromRGB(205,220,57),
+    Yellow = Color3.fromRGB(255,235,59), Amber = Color3.fromRGB(255,193,7),
+    Orange = Color3.fromRGB(255,152,0), DeepOrange = Color3.fromRGB(255,87,34),
+    Brown = Color3.fromRGB(121,85,72), Gray = Color3.fromRGB(158,158,158),
+    BlueGray = Color3.fromRGB(96,125,139), White = Color3.fromRGB(255,255,255),
+    Black = Color3.fromRGB(25,25,25),
+}
+local COLOR_SHADES = {
+    [50] = {1.48, 0.18}, [100] = {1.35, 0.30}, [200] = {1.22, 0.48},
+    [300] = {1.10, 0.68}, [400] = {1.04, 0.86}, [500] = {1, 1},
+    [600] = {0.88, 1.08}, [700] = {0.75, 1.14},
+    [800] = {0.62, 1.18}, [900] = {0.49, 1.20},
+}
+local COLOR_ALIASES = {
+    Aqua = "Cyan", Magenta = "Pink", Violet = "Purple",
+    Grey = "Gray", Silver = "Gray", Navy = "Blue",
+    Gold = "Amber", Maroon = "Red",
+}
+local function resolveColor(value)
+    if typeof(value) == "Color3" then return value end
+    if type(value) ~= "string" then return nil end
+    local name, shade = value:match("^%s*([%a]+)%s*:%s*(%d+)%s*$")
+    if not name then name = value:match("^%s*([%a]+)%s*$") end
+    if not name then return nil end
+    local key = name:sub(1,1):upper() .. name:sub(2):lower()
+    key = COLOR_ALIASES[key] or key
+    local base = COLOR_BASES[key]
+    if not base then return nil end
+    if not shade then return base end
+    local shadeNumber = tonumber(shade)
+    local settings = COLOR_SHADES[shadeNumber]
+    if not settings then return nil end
+    local h, s, v = base:ToHSV()
+    return Color3.fromHSV(h, math.clamp(s * settings[2], 0, 1), math.clamp(v * settings[1], 0, 1))
+end
+JL.Color = resolveColor
+JL.GetColor = function(_, value) return resolveColor(value) end
+
 local _ai = 0
 local function nxAc() _ai = _ai + 1; return ACCENTS[((_ai - 1) % #ACCENTS) + 1] end
 local _disposed = false
@@ -5018,7 +5064,10 @@ local function makeSectionDivider(parentFrame, options, layoutOrder, width)
 end
 local function makeSection(parentFrame,title,parentSg,layoutOrder,colW,so,uiScale,attachTip,config)
     so = so or {}
-    local ac = nxAc()
+    local ac = resolveColor(so.Color) or nxAc()
+    if so.Color ~= nil and not resolveColor(so.Color) then
+        warn("[JustLib] Unknown section color: " .. tostring(so.Color) .. "; using automatic accent")
+    end
     local iconW = so.Icon and 22 or 0
     local INNER = colW - 16
     local HH = math.max(34, fitH(title, 13, GB, colW - 54 - iconW, 0, 0) + 16)
@@ -5084,7 +5133,10 @@ local function makeSection(parentFrame,title,parentSg,layoutOrder,colW,so,uiScal
 end
 local function makeMultiSection(parentFrame,sopts,parentSg,layoutOrder,colW,uiScale,attachTip,config)
     sopts = sopts or {}
-    local ac = nxAc()
+    local ac = resolveColor(sopts.Color) or nxAc()
+    if sopts.Color ~= nil and not resolveColor(sopts.Color) then
+        warn("[JustLib] Unknown MultiSection color: " .. tostring(sopts.Color) .. "; using automatic accent")
+    end
     local INNER = colW - 16
     local pages = sopts.Pages or {"Page 1","Page 2"}
     if #pages > 9 then -- максимум 9 страниц
