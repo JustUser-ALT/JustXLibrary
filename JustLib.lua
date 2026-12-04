@@ -3972,11 +3972,22 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
         btn.BorderSizePixel = 0
         btn.AutoButtonColor = false
         btn.Text = ""
+        btn.ClipsDescendants = true
         btn.Font = GB
         btn.TextSize = 12
         btn.TextColor3 = C.txt
         btn.Parent = row
         corner(7,btn); stroke(C.border,1,btn); hover(btn,C.btnBg,C.btnHov); tip(btn,o.Tooltip)
+        local progress = Instance.new("Frame")
+        progress.Name = "HoldProgress"
+        progress.Size = UDim2.new(0,0,1,0)
+        progress.Position = UDim2.new(0,0,0,0)
+        progress.BackgroundColor3 = ac
+        progress.BackgroundTransparency = 0.28
+        progress.BorderSizePixel = 0
+        progress.ZIndex = btn.ZIndex
+        progress.Parent = btn
+        corner(7,progress)
         local iconW = iconSlot(btn,o.Icon)
         newTxt({Parent=btn,Text=name,Font=GB,Size=12,Wrap=true,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,-10-iconW,1,0),Pos=UDim2.new(0,iconW,0,0)})
         local chip
@@ -4014,6 +4025,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             generation = generation + 1
             local token = generation
             tw(btn,{BackgroundColor3=ac},0.08)
+            tw(progress,{Size=UDim2.new(1,0,1,0)},holdTime)
             if o.OnStart then pcall(o.OnStart,source) end
             trackedDelay(holdTime,function()
                 if not active or generation ~= token or completed then return end
@@ -4036,6 +4048,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             activeSource = nil
             generation = generation + 1
             tw(btn,{BackgroundColor3=btn:GetAttribute("JLHover") and C.btnHov or C.btnBg},0.1)
+            tw(progress,{Size=UDim2.new(0,0,1,0)},0.12)
             if o.OnRelease then pcall(o.OnRelease,held,wasCompleted) end
         end
         if holdTime <= 0 then
