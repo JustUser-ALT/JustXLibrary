@@ -4016,6 +4016,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             invoke()
         end
         local progressTween
+        local finish
         local function start(source,input)
             if active then return end
             active = true
@@ -4035,11 +4036,15 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
                 if not active or generation ~= token or completed then return end
                 completed = true
                 fire()
+                -- A completed hold is one-shot: reset immediately, even while
+                -- the initiating input is still physically held. A fresh
+                -- InputBegan is required before another hold can start.
+                finish(activeSource,activeInput)
             end))
             progressTween:Play()
             if o.OnStart then pcall(o.OnStart,source) end
         end
-        local function finish(source,input)
+        finish = function(source,input)
             if not active then return end
             if activeSource == "pointer" then
                 if activeInput and activeInput.UserInputType == Enum.UserInputType.Touch and input ~= activeInput then return end
