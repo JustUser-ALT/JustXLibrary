@@ -6349,8 +6349,13 @@ function JL:Window(opts)
                     tw(item,{BackgroundTransparency = open and 0 or 1},.26,Enum.EasingStyle.Quint)
                     for _,part in ipairs(item:GetDescendants()) do
                         if part:IsA("TextLabel") then
-                            if open then part.TextTransparency = 1 end
-                            tw(part,{TextTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                            -- Icon labels carry an image child; keep their glyph hidden.
+                            if part:FindFirstChild("JLIconAsset") then
+                                part.TextTransparency = 1
+                            else
+                                if open then part.TextTransparency = 1 end
+                                tw(part,{TextTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                            end
                         elseif part:IsA("ImageLabel") then
                             if open then part.ImageTransparency = 1 end
                             tw(part,{ImageTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
