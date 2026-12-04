@@ -498,8 +498,8 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
         progress.Name = "HoldProgress"
         progress.Size = UDim2.new(0,0,1,0)
         progress.Position = UDim2.new(0,0,0,0)
-        progress.BackgroundColor3 = ac
-        progress.BackgroundTransparency = 0.28
+        progress.BackgroundColor3 = ac:Lerp(Color3.new(1,1,1),0.32)
+        progress.BackgroundTransparency = 0.08
         progress.BorderSizePixel = 0
         progress.ZIndex = btn.ZIndex
         progress.Parent = btn
@@ -540,7 +540,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
             startedAt = os.clock()
             generation = generation + 1
             local token = generation
-            tw(btn,{BackgroundColor3=ac},0.08)
+            tw(btn,{BackgroundColor3=C.btnHov},0.08)
             tw(progress,{Size=UDim2.new(1,0,1,0)},holdTime)
             if o.OnStart then pcall(o.OnStart,source) end
             trackedDelay(holdTime,function()
