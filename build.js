@@ -38,6 +38,14 @@ if (process.argv.includes("--check")) {
   }
   console.log("Build check passed: JustLib.lua matches all source fragments.");
 } else {
+  if (fs.existsSync(outputPath) && !process.argv.includes("--force")) {
+    const current = fs.readFileSync(outputPath, "utf8");
+    if (current !== output) {
+      console.error("Refusing to overwrite JustLib.lua: source fragments do not match the current distributable.");
+      console.error("Review the source/distributable differences first. Use --force only when you intentionally want to replace the current library.");
+      process.exit(1);
+    }
+  }
   fs.writeFileSync(outputPath, output, "utf8");
   console.log("Built JustLib.lua from " + parts.length + " source fragments.");
 }
