@@ -6074,7 +6074,9 @@ function JL:Window(opts)
                 glyph.Position = UDim2.new(0,8,0.5,-7)
                 glyph.Size = UDim2.new(0,14,0,14)
                 glyph.ZIndex = 95
-                if not glyph:FindFirstChild("JLIconAsset") then
+                if glyph:FindFirstChild("JLIconAsset") then
+                    glyph.TextTransparency = 1
+                else
                     local fallbacks = {eye="◉",gem="◆",box="▣",house="⌂",settings="⚙",blocks="▦",info="ⓘ",puzzle="◇"}
                     glyph.Text = fallbacks[iconName] or "◆"
                     glyph.TextTransparency = 0; glyph.TextColor3 = ACCENTS[1]
