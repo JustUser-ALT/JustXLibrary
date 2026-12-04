@@ -285,10 +285,24 @@ local function mkIcon(parent, icon, size, color)
 			Size = U2(1, 0, 1, 0), Text = FALLBACK_GLYPHS[type(raw) == "string" and raw or "◇"] or "◇",
 			TextScaled = true, Font = GB, TextColor3 = color, ZIndex = image.ZIndex + 1,
 		}, image)
-		image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+		local function syncFallback()
 			if fallback.Parent then fallback.Visible = not image.IsLoaded end
-		end)
+		end
+		image:GetPropertyChangedSignal("IsLoaded"):Connect(syncFallback)
 		fallback.Visible = not image.IsLoaded
+		-- IsLoaded is not raised reliably for cached/bundled assets, and the asset
+		-- can finish loading after a short delay. Poll briefly so the glyph never
+		-- stays painted on top of an icon that loaded successfully.
+		task.spawn(function()
+			for _ = 1, 60 do
+				if not image.Parent then break end
+				if image.IsLoaded then
+					if fallback.Parent then fallback.Visible = false end
+					break
+				end
+				task.wait(0.25)
+			end
+		end)
 		return image
 	end
 	local textValue = glyph
@@ -2776,19 +2790,20 @@ function M:_renderChips()
 	end
 	for i, item in ipairs(list) do
 		local on = (item.tab == self._activeTab)
+		local chipW = math.clamp(52 + #item.name * 8, 96, 180)
 		local b = txt("TextButton", {
 			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 36), LayoutOrder = i,
+			TextColor3 = on and T.txt or T.dim, Size = UDim2.fromOffset(chipW, 36), LayoutOrder = i,
 		}, R.chips)
 		corner(b, 10)
-		pad(b, 32, 14, 0, 0)
+		pad(b, 0, 12, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(10, 10)
+		ic.Position = UDim2.fromOffset(8, 10)
 		local caption = txt("TextLabel", {
 			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(32, 0), Size = U2(0, 0, 1, 0), AutomaticSize = AUTO_X,
+			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 0), Size = U2(1, 0, 1, 0),
 		}, b)
 		caption.ZIndex = b.ZIndex + 1
 		b.Activated:Connect(function()
