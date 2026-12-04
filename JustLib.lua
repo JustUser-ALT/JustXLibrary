@@ -1173,9 +1173,17 @@ local function resolveColor(value)
     local name, shade = value:match("^%s*([%a]+)%s*:%s*(%d+)%s*$")
     if not name then name = value:match("^%s*([%a]+)%s*$") end
     if not name then return nil end
-    local key = name:sub(1,1):upper() .. name:sub(2):lower()
-    key = COLOR_ALIASES[key] or key
-    local base = COLOR_BASES[key]
+    local normalized = name:lower():gsub("[%s_%-]", "")
+    local key
+    for paletteName in pairs(COLOR_BASES) do
+        if paletteName:lower():gsub("[%s_%-]", "") == normalized then key = paletteName; break end
+    end
+    if not key then
+        for alias, target in pairs(COLOR_ALIASES) do
+            if alias:lower():gsub("[%s_%-]", "") == normalized then key = target; break end
+        end
+    end
+    local base = key and COLOR_BASES[key]
     if not base then return nil end
     if not shade then return base end
     local shadeNumber = tonumber(shade)
