@@ -182,6 +182,7 @@ The divider spans the complete Grid group width. It is not assigned to an indivi
 | `ToggleGroup` | `Name, Options, Flag, Default, Mode, Masters, MaxActive, ClearOthers` | Grouped mutually managed toggles. |
 | `Slider` | `Name, Flag, Min, Max, Default, Step, Increment, Suffix, Icon, IconLeft, IconRight` | `Callback(value)`; returns value accessors. |
 | `Button` | `Name, Icon, Tooltip, Callback, Needs, Remote` | `Callback()`. |
+| `Hold` | `Name, HoldTime, Keybind, Default, Flag, Icon, Tooltip, Callback, OnStart, OnRelease, OnKeybindChanged, Needs` | `HoldTime = 0` behaves like a click; values above zero require holding for that many seconds. `Callback(elapsed)` fires once when the threshold is reached. Supports mouse, touch and an optional configurable keyboard binding. |
 | `Input` | `Name, Flag, Placeholder, Default, MultiLine, Icon, Icons, OptionIcons, NoSave` | `Callback(value)` and `OnChange(value)`. |
 | `Dropdown` | `Name, Flag, Options, Default, MultiSelect, MaxSelect, Search, Static` | `Callback(value)`; supports option visibility/locking/requirements/tooltips. |
 | `TextSlider` | `Name, Flag, Options, Default, Ticks, Icon, IconLeft, IconRight` | Text-based option slider. |
@@ -227,6 +228,23 @@ Main:Button({
     Name = "Print message",
     Callback = function()
         print("Hello from JustX")
+    end
+})
+
+Main:Hold({
+    Name = "Charge",
+    HoldTime = 1.5,
+    Keybind = Enum.KeyCode.E,
+    OnStart = function()
+        print("Hold started")
+    end,
+    Callback = function(elapsed)
+        print("Hold completed after", elapsed, "seconds")
+    end,
+    OnRelease = function(elapsed, completed)
+        if not completed then
+            print("Hold cancelled after", elapsed, "seconds")
+        end
     end
 })
 
@@ -436,7 +454,7 @@ Supported directives: `name`, `author`, `version`, `lib` / `requires` / `target`
 
 ## 10. Compatibility notes
 
-- The current source version audited for this documentation is **4.4.15**; the release commit updates the library to **5.0.0**.
+- The current library version is **5.0.0**. `JustLib.lua` is generated from the ordered source fragments in `build.js`; keep the source version and distributable in sync.
 - `LoadIcons` is not a supported window option; icon loading is always enabled.
 - Use `Type = "Warn"` for warning notifications (not `"Warning"`).
 - Addons execute with the permissions of the executor. Only install code you trust.
