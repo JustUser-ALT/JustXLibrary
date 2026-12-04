@@ -471,6 +471,143 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
         if o.Remote then JL._remoteAttach("Button", o, out) end
         return out
     end
+    function Sec:Hold(o)
+        o = o or {}
+        local holdTime = math.max(0, tonumber(o.HoldTime) or 0)
+        local name = o.Name or "Hold"
+        local hasKeybind = o.Keybind ~= nil or o.Default ~= nil
+        local defaultKey = o.Keybind or o.Default
+        local defaultName = (typeof(defaultKey) == "EnumItem" and defaultKey.Name) or (defaultKey and tostring(defaultKey)) or "None"
+        local keyName = hasKeybind and (cfgGet(o.Flag, defaultName) or defaultName) or "None"
+        local keybind = (keyName ~= "None" and Enum.KeyCode[keyName]) or nil
+        local reserve = hasKeybind and 88 or 0
+        local row = newRow(fitH(name, 12, GB, INNER - 20 - reserve, 32, 14))
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, -reserve, 1, 0)
+        btn.BackgroundColor3 = C.btnBg
+        btn.BorderSizePixel = 0
+        btn.AutoButtonColor = false
+        btn.Text = ""
+        btn.Font = GB
+        btn.TextSize = 12
+        btn.TextColor3 = C.txt
+        btn.Parent = row
+        corner(7,btn); stroke(C.border,1,btn); hover(btn,C.btnBg,C.btnHov); tip(btn,o.Tooltip)
+        local iconW = iconSlot(btn,o.Icon)
+        newTxt({Parent=btn,Text=name,Font=GB,Size=12,Wrap=true,XAlign=Enum.TextXAlignment.Center,Sz=UDim2.new(1,-10-iconW,1,0),Pos=UDim2.new(0,iconW,0,0)})
+        local chip
+        if hasKeybind then
+            chip = mkKeyChip(row,UDim2.new(1,-78,0.5,-11),keyName,function(k)
+                keybind = k
+                cfgSet(o.Flag,k and k.Name or "None")
+                if o.OnKeybindChanged then pcall(o.OnKeybindChanged,k) end
+            end)
+        end
+        local active = false
+        local completed = false
+        local startedAt = 0
+        local generation = 0
+        local activeInput
+        local activeSource
+        local function elapsed()
+            return active and math.max(0,os.clock()-startedAt) or 0
+        end
+        local function fire()
+            local duration = math.max(holdTime,os.clock()-startedAt)
+            local function invoke()
+                if o.Callback then pcall(o.Callback,duration) end
+            end
+            if o.Needs and GUIDE.block(o,row,invoke) then return end
+            invoke()
+        end
+        local function start(source,input)
+            if active then return end
+            active = true
+            completed = false
+            activeSource = source
+            activeInput = input
+            startedAt = os.clock()
+            generation = generation + 1
+            local token = generation
+            tw(btn,{BackgroundColor3=ac},0.08)
+            if o.OnStart then pcall(o.OnStart,source) end
+            trackedDelay(holdTime,function()
+                if not active or generation ~= token or completed then return end
+                completed = true
+                fire()
+            end)
+        end
+        local function finish(source,input)
+            if not active then return end
+            if activeSource == "pointer" then
+                if activeInput and activeInput.UserInputType == Enum.UserInputType.Touch and input ~= activeInput then return end
+                if activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+            elseif activeSource == "key" then
+                if not keybind or input.KeyCode ~= keybind then return end
+            end
+            local held = math.max(0,os.clock()-startedAt)
+            local wasCompleted = completed
+            active = false
+            activeInput = nil
+            activeSource = nil
+            generation = generation + 1
+            tw(btn,{BackgroundColor3=btn:GetAttribute("JLHover") and C.btnHov or C.btnBg},0.1)
+            if o.OnRelease then pcall(o.OnRelease,held,wasCompleted) end
+        end
+        if holdTime <= 0 then
+            btn.Activated:Connect(function()
+                if o.Needs and GUIDE.block(o,row,function() if o.Callback then pcall(o.Callback,0) end end) then return end
+                if o.Callback then pcall(o.Callback,0) end
+            end)
+        else
+            btn.InputBegan:Connect(function(input)
+                local inputType = input.UserInputType
+                if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
+                    start("pointer",input)
+                end
+            end)
+            keep(UIS.InputEnded:Connect(function(input)
+                if activeSource == "pointer" then finish("pointer",input) end
+            end))
+        end
+        if hasKeybind then
+            keep(UIS.InputBegan:Connect(function(input,gp)
+                if gp or JL._listening or not keybind then return end
+                if input.KeyCode == keybind then
+                    if holdTime <= 0 then
+                        if o.Needs and GUIDE.block(o,row,function() if o.Callback then pcall(o.Callback,0) end end) then return end
+                        if o.Callback then pcall(o.Callback,0) end
+                    else
+                        start("key",input)
+                    end
+                end
+            end))
+            if holdTime > 0 then
+                keep(UIS.InputEnded:Connect(function(input)
+                    if activeSource == "key" then finish("key",input) end
+                end))
+            end
+        end
+        local ret = {
+            Instance = btn,
+            Get = function() return active end,
+            IsHolding = function() return active end,
+            GetElapsed = elapsed,
+            GetKeybind = function() return keybind end,
+            SetKeybind = function(_,value)
+                keybind = (typeof(value) == "EnumItem" and value.EnumType == Enum.KeyCode and value) or (type(value) == "string" and Enum.KeyCode[value]) or nil
+                if chip then chip.Set(keybind) end
+                cfgSet(o.Flag,keybind and keybind.Name or "None")
+            end,
+            Press = function()
+                if o.Needs and GUIDE.block(o,row,function() if o.Callback then pcall(o.Callback,holdTime) end end) then return end
+                if o.Callback then pcall(o.Callback,holdTime) end
+            end,
+        }
+        regFlag(o.Flag,ret,o.NoSave)
+        local out = mergeLock(ret,row,o)
+        return out
+    end
     function Sec:Input(o)
         o = o or {}
         local iconW = o.Icon and ICONW or 0
@@ -1244,7 +1381,7 @@ local function attachWidgets(content,INNER,ac,uiScale,parentSg,attachTip,config)
     local searchMethods = {
         Toggle = true, ToggleGroup = true, Slider = true, Button = true, Input = true,
         Dropdown = true, TextSlider = true, NumberTextSlider = true, ColorPicker = true,
-        Keybind = true, Segmented = true, Group = true, Text = true, Screen = true,
+        Keybind = true, Hold = true, Segmented = true, Group = true, Text = true, Screen = true,
         Label = true, PreviewButton = true, PreviewToggle = true, PreviewDropdown = true,
     }
     for methodName in pairs(searchMethods) do
