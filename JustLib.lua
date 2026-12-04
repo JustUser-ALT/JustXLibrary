@@ -214,13 +214,13 @@ local function createIconsModule(deps)
             if not image:GetAttribute("JLLoadFallbackBound") then
                 image:SetAttribute("JLLoadFallbackBound", true)
                 image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-                    if label.Parent then
-                        label.TextTransparency = image.IsLoaded and 1 or 0
-                    end
+                    if label.Parent then label.TextTransparency = 1 end
                 end)
             end
             label.Text = ICON_GLYPHS[entry.name] or "◇"
-            label.TextTransparency = image.IsLoaded and 1 or 0
+            -- IsLoaded is unreliable for cached/bundled assets; an opaque glyph
+            -- would stay painted on top of a perfectly valid image icon.
+            label.TextTransparency = 1
             return true
         end
         if image then image.Visible = false end
