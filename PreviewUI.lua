@@ -2667,6 +2667,7 @@ function M:_constructAssets(R)
 		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 8, 0, 2), Size = U2(1, -108, 1, -4), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, chipRow)
+	pad(R.chips, 4, 8, 0, 0)
 	local chipLayout = listLayout(R.chips, 6, true)
 	chipLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	local views = new("Frame", { BackgroundTransparency = 1, AnchorPoint = V2(1, 0), Position = U2(1, 0, 0, 0), Size = UDim2.fromOffset(86, 38) }, chipRow)
