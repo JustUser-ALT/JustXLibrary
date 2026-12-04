@@ -1789,6 +1789,11 @@ function M:_teardown(removeTab)
 	if removeTab and t then
 		pcall(function() t:Remove() end)
 	end
+	-- Closing a tab keeps the tab frame for reuse. Destroy the previous page
+	-- content too, otherwise reopening Preview stacks another PvRoot on top.
+	if self._ui then
+		pcall(function() self._ui:Destroy() end)
+	end
 	self._root, self._ui, self._R = nil, nil, nil
 	self._cardOf, self._thumbQueue = {}, {}
 	self._selected, self._drawerOpen, self._page, self._pageId = nil, false, nil, nil
