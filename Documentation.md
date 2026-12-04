@@ -436,7 +436,7 @@ Supported directives: `name`, `author`, `version`, `lib` / `requires` / `target`
 
 ## 10. Compatibility notes
 
-- The current source version audited for this documentation is **4.4.15**; the release commit updates the library to **5.0.0**.
+- The current library version is **5.0.0**. Keep the source version and distributable version in sync when preparing a release.
 - `LoadIcons` is not a supported window option; icon loading is always enabled.
 - Use `Type = "Warn"` for warning notifications (not `"Warning"`).
 - Addons execute with the permissions of the executor. Only install code you trust.
