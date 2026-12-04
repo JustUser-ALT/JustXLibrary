@@ -214,13 +214,13 @@ local function createIconsModule(deps)
             if not image:GetAttribute("JLLoadFallbackBound") then
                 image:SetAttribute("JLLoadFallbackBound", true)
                 image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-                    if label.Parent then
-                        label.TextTransparency = image.IsLoaded and 1 or 0
-                    end
+                    if label.Parent then label.TextTransparency = 1 end
                 end)
             end
             label.Text = ICON_GLYPHS[entry.name] or "◇"
-            label.TextTransparency = image.IsLoaded and 1 or 0
+            -- IsLoaded is unreliable for cached/bundled assets; an opaque glyph
+            -- would stay painted on top of a perfectly valid image icon.
+            label.TextTransparency = 1
             return true
         end
         if image then image.Visible = false end
@@ -437,7 +437,8 @@ local function createIconsModule(deps)
     end
 
     return {
-        Make = mkIcon
+        Make = mkIcon,
+        Resolve = resolveIcon
     }
 end
 -- Background module factory. Dependencies are injected; background state stays on the library instance.
@@ -1240,6 +1241,7 @@ local Icons = createIconsModule({
     Task = task
 })
 local mkIcon = Icons.Make
+local resolveIcon = Icons.Resolve
 local Backgrounds = createBackgroundsModule({
     JL = JL,
     Enum = Enum,
@@ -5378,7 +5380,6 @@ refreshWorkspaceTabs = function()
 end
 function JL:Window(opts)
     opts = opts or {}
-    warn("[JustLib Icons] Window initialization entered")
     if opts.LoadIcons ~= nil then
         warn("[JustLib] Window option 'LoadIcons' is unsupported and ignored; icon loading is always enabled")
     end
@@ -5404,30 +5405,22 @@ function JL:Window(opts)
     local iconLoadStarted = os.clock()
     if not JL._iconPack then
         JL._iconPackURL = opts.IconPackURL
-    JL._preferredIconProvider = tostring(opts.IconProvider or "lucide")
-    local iconProvider = tostring(opts.IconProvider or "lucide")
-        warn("[JustLib Icons] Startup: scheduling provider=" .. iconProvider)
+        JL._preferredIconProvider = tostring(opts.IconProvider or "lucide")
+        local iconProvider = tostring(opts.IconProvider or "lucide")
         local iconThread = trackedSpawn(function()
-            warn("[JustLib Icons] Startup: loader task entered")
             local ok, result = pcall(function()
                 return self:LoadIconPack(opts.IconPackURL, iconProvider)
             end)
             if not ok then
                 warn("[JustLib Icons] Loader crashed: " .. tostring(result))
-            elseif not result then
-                warn("[JustLib Icons] Loader returned false")
-            else
-                warn("[JustLib Icons] Loader returned true")
             end
             if JL._perfEnabled then
-                warn("[JustLib Perf] Molto icon pack: " .. string.format("%.3f s", os.clock() - iconLoadStarted) .. " (loaded=" .. tostring(ok and result == true) .. ")")
+                warn("[JustLib Perf] Icon pack: " .. string.format("%.3f s", os.clock() - iconLoadStarted) .. " (loaded=" .. tostring(ok and result == true) .. ")")
             end
         end)
         if not iconThread then
             warn("[JustLib Icons] Startup: trackedSpawn returned nil")
         end
-    else
-        warn("[JustLib Icons] Startup: icon pack already present; skipping loader")
     end
     -- Resolve reloads by HubId. Different hubs coexist only while Multi-Hub Tabs is enabled.
     local sameHub = _workspace.Hubs[hubId]
@@ -6081,7 +6074,9 @@ function JL:Window(opts)
                 glyph.Position = UDim2.new(0,8,0.5,-7)
                 glyph.Size = UDim2.new(0,14,0,14)
                 glyph.ZIndex = 95
-                if not glyph:FindFirstChild("JLIconAsset") then
+                if glyph:FindFirstChild("JLIconAsset") then
+                    glyph.TextTransparency = 1
+                else
                     local fallbacks = {eye="◉",gem="◆",box="▣",house="⌂",settings="⚙",blocks="▦",info="ⓘ",puzzle="◇"}
                     glyph.Text = fallbacks[iconName] or "◆"
                     glyph.TextTransparency = 0; glyph.TextColor3 = ACCENTS[1]
@@ -6354,8 +6349,13 @@ function JL:Window(opts)
                     tw(item,{BackgroundTransparency = open and 0 or 1},.26,Enum.EasingStyle.Quint)
                     for _,part in ipairs(item:GetDescendants()) do
                         if part:IsA("TextLabel") then
-                            if open then part.TextTransparency = 1 end
-                            tw(part,{TextTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                            -- Icon labels carry an image child; keep their glyph hidden.
+                            if part:FindFirstChild("JLIconAsset") then
+                                part.TextTransparency = 1
+                            else
+                                if open then part.TextTransparency = 1 end
+                                tw(part,{TextTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)
+                            end
                         elseif part:IsA("ImageLabel") then
                             if open then part.ImageTransparency = 1 end
                             tw(part,{ImageTransparency = open and 0 or 1},.28,Enum.EasingStyle.Quint)

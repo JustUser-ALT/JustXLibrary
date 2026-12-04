@@ -13,7 +13,15 @@ local function createIconsModule(deps)
 
     JL._iconOverrides = {}
     JL._iconTextNodes = {}
-    local ICON_PACK_URL = "https://molto.pages.dev/source.lua"
+    local ICON_GLYPHS = {
+        house = "⌂", settings = "⚙", search = "⌕", ellipsis = "⋯", ["message-circle"] = "✉",
+        ["key-round"] = "⚿", key = "⚿", ["log-out"] = "↗", gem = "◆", user = "●",
+        home = "⌂", plus = "+", x = "×", close = "×", menu = "☰", ["chevron-right"] = "›",
+        ["refresh-cw"] = "↻", shuffle = "⇄", layers = "▱", users = "♟", puzzle = "◇", palette = "◉", activity = "⌁",
+        ["chevron-left"] = "‹", ["arrow-left"] = "←", ["arrow-right"] = "→", refresh = "↻",
+        copy = "▣", info = "ⓘ", help = "?", shield = "⬟", globe = "◎", gamepad = "⌘",
+    }
+    local ICON_PACK_URL = "https://raw.githubusercontent.com/notpoiu/lucide-roblox-direct/main/source.lua"
     local function iconAsset(name)
         local pack = JL._iconPack
         if not pack then return nil end
@@ -103,7 +111,15 @@ local function createIconsModule(deps)
             image.ImageRectSize = typeof(asset.ImageRectSize) == "Vector2" and asset.ImageRectSize or Vector2.zero
             image.ImageColor3 = label.TextColor3
             image.Visible = true
-            label.Text = ""
+            if not image:GetAttribute("JLLoadFallbackBound") then
+                image:SetAttribute("JLLoadFallbackBound", true)
+                image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+                    if label.Parent then label.TextTransparency = 1 end
+                end)
+            end
+            label.Text = ICON_GLYPHS[entry.name] or "◇"
+            -- IsLoaded is unreliable for cached/bundled assets; an opaque glyph
+            -- would stay painted on top of a perfectly valid image icon.
             label.TextTransparency = 1
             return true
         end
@@ -118,7 +134,7 @@ local function createIconsModule(deps)
             end
             return true
         end
-        label.Text = entry.name
+        label.Text = ICON_GLYPHS[entry.name] or entry.name
         label.TextTransparency = 0
         label.Font = GB
         return false
@@ -209,13 +225,14 @@ local function createIconsModule(deps)
                 label.Text = ""
                 label.TextTransparency = 1
             else
-                label.Text = resolved
+                label.Text = ICON_GLYPHS[resolved] or resolved
             end
         end
         return label
     end
 
     return {
-        Make = mkIcon
+        Make = mkIcon,
+        Resolve = resolveIcon
     }
 end

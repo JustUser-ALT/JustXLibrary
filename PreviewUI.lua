@@ -204,9 +204,9 @@ local FALLBACK_GLYPHS = {
 	trash = "⌫", house = "⌂", home = "⌂", blocks = "▦", ["layout-grid"] = "▦", list = "☰",
 	["arrow-left"] = "‹", ["rotate-3d"] = "⟳", scan = "▢", download = "↓", power = "⏻", tag = "#",
 	calendar = "▤", ["hard-drive"] = "▭", ["git-branch"] = "⑂", user = "◉", ["folder-tree"] = "⌘",
-	zap = "ϟ", ["more-vertical"] = "⋮", ellipsis = "•••", eye = "◉", ["eye-off"] = "◌", crosshair = "⊕",
-	["sliders-horizontal"] = "☰", expand = "⤢", ["chevrons-down"] = "⇊", ["chevrons-up"] = "⇈", ["square-stack"] = "▤",
-	folder = "▤", code = "‹›", rewind = "◂◂", ["fast-forward"] = "▸▸", square = "■", ["repeat"] = "⟲", layers = "▱", paintbrush = "✎", ["chart-bar"] = "▥", lightbulb = "☀", cuboid = "▣", bone = "⌇", scissors = "✂",
+	zap = "ϟ", ["more-vertical"] = "⋮", ellipsis = "•••", eye = "◉", ["eye-off"] = "◌",
+	expand = "⤢", ["chevrons-down"] = "⇊", ["chevrons-up"] = "⇈", ["square-stack"] = "▤",
+	folder = "▤", code = "‹›", rewind = "◂◂", ["fast-forward"] = "▸▸", square = "■", ["repeat"] = "⟲", paintbrush = "✎", ["chart-bar"] = "▥", lightbulb = "☀", cuboid = "▣", bone = "⌇", scissors = "✂",
 }
 
 local ICON_ALIASES = {
@@ -285,10 +285,14 @@ local function mkIcon(parent, icon, size, color)
 			Size = U2(1, 0, 1, 0), Text = FALLBACK_GLYPHS[type(raw) == "string" and raw or "◇"] or "◇",
 			TextScaled = true, Font = GB, TextColor3 = color, ZIndex = image.ZIndex + 1,
 		}, image)
-		image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-			if fallback.Parent then fallback.Visible = not image.IsLoaded end
-		end)
-		fallback.Visible = not image.IsLoaded
+		-- IsLoaded is unreliable for cached/bundled assets. A glyph kept on top
+		-- of a valid image icon ends up painted over the icon forever, so the
+		-- fallback is only for the glyph-only branch below.
+		local function hideFallback()
+			if fallback.Parent then fallback.Visible = false end
+		end
+		image:GetPropertyChangedSignal("IsLoaded"):Connect(hideFallback)
+		hideFallback()
 		return image
 	end
 	local textValue = glyph
@@ -305,15 +309,23 @@ local function mkIcon(parent, icon, size, color)
 	return label
 end
 
-local function setIconColor(ic, col)
+local function paintIcon(ic, col, instant)
 	if not ic or not ic.Parent then
 		return
 	end
 	if ic:IsA("TextLabel") then
-		tw(ic, { TextColor3 = col }, 0.18)
+		if instant then ic.TextColor3 = col else tw(ic, { TextColor3 = col }, 0.18) end
 	else
-		tw(ic, { ImageColor3 = col }, 0.18)
+		if instant then ic.ImageColor3 = col else tw(ic, { ImageColor3 = col }, 0.18) end
 	end
+	local fallback = ic:FindFirstChild("IconFallback")
+	if fallback and fallback:IsA("TextLabel") then
+		fallback.TextColor3 = col
+	end
+end
+
+local function setIconColor(ic, col)
+	paintIcon(ic, col, false)
 end
 
 local function centerIcon(parent, name, size, color)
@@ -1018,106 +1030,6 @@ local function styleViewport(vp)
 	vp.Ambient = VIEW.ambient
 	vp.LightColor = VIEW.light
 	vp.LightDirection = VIEW.lightDir
-end
-
-local function cloneSource(src)
-	local saved = {}
-	local function allow(inst)
-		local ok, old = pcall(function() return inst.Archivable end)
-		if ok then
-			saved[#saved + 1] = { inst, old }
-			pcall(function() inst.Archivable = true end)
-		end
-	end
-	allow(src)
-	for _, d in ipairs(src:GetDescendants()) do
-		allow(d)
-	end
-	local ok, c = pcall(function() return src:Clone() end)
-	for _, s in ipairs(saved) do
-		pcall(function() s[1].Archivable = s[2] end)
-	end
-	if not ok then
-		return nil
-	end
-	return c
-end
-
-local function makeModel(asset)
-	local model
-	if typeof(asset.Model) == "Instance" then
-		local c = cloneSource(asset.Model)
-		if not c then
-			return nil
-		end
-		if c:IsA("BasePart") then
-			local wrap = Instance.new("Model")
-			c.Parent = wrap
-			c = wrap
-		end
-		if not c:IsA("Model") then
-			c:Destroy()
-			return nil
-		end
-		model = c
-	elseif type(asset.Build) == "function" then
-		model = Instance.new("Model")
-		local ok, err = pcall(asset.Build, model)
-		if not ok then
-			warn("[PreviewUI] Build failed: " .. tostring(err))
-		end
-	else
-		return nil
-	end
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-		elseif d:IsA("Humanoid") then
-			pcall(function() d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
-		end
-	end
-	return model
-end
-
-local function buildStage(vp, asset, withGround)
-	local model = makeModel(asset)
-	if not model then
-		return nil
-	end
-	local world = Instance.new("WorldModel")
-	world.Parent = vp
-	model.Parent = world
-	local cf, size = model:GetBoundingBox()
-	local radius = math.max(size.Magnitude * 0.5, 0.5)
-	if withGround then
-		local d = radius * 2.4
-		new("Part", {
-			Anchored = true, CanCollide = false, Material = Enum.Material.SmoothPlastic,
-			Color = T.panel:Lerp(T.accent, 0.25), Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, d, d),
-			CFrame = CFrame.new(cf.Position.X, cf.Position.Y - size.Y / 2 - 0.08, cf.Position.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		}, world)
-	end
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 40
-	cam.Parent = vp
-	vp.CurrentCamera = cam
-	local dist = radius / math.sin(math.rad(cam.FieldOfView * 0.5)) * 1.08
-	return { model = model, world = world, cam = cam, center = cf.Position, radius = radius, dist = dist }
-end
-
-local function aimCamera(st, yaw, pitch, dist)
-	local off = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * dist
-	st.cam.CFrame = CFrame.lookAt(st.center + off, st.center)
-end
-
-local function styleViewport(vp)
-	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(165, 165, 182)
-	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(-1, -1.2, -0.8)
 end
 
 --------------------------------------------------------------------
@@ -1867,6 +1779,11 @@ function M:_teardown(removeTab)
 	if removeTab and t then
 		pcall(function() t:Remove() end)
 	end
+	-- Closing a tab keeps the tab frame for reuse. Destroy the previous page
+	-- content too, otherwise reopening Preview stacks another PvRoot on top.
+	if self._ui then
+		pcall(function() self._ui:Destroy() end)
+	end
 	self._root, self._ui, self._R = nil, nil, nil
 	self._cardOf, self._thumbQueue = {}, {}
 	self._selected, self._drawerOpen, self._page, self._pageId = nil, false, nil, nil
@@ -1952,6 +1869,11 @@ function M:_build()
 	self._tab = tab
 	self._root = tab.Frame
 	self._root.ClipsDescendants = true
+	-- A stale Preview object may have built into this shared tab frame. Never
+	-- leave a second PvRoot stacked behind the current one.
+	for _, child in ipairs(self._root:GetChildren()) do
+		if child.Name == "PvRoot" then child:Destroy() end
+	end
 	self._drawerOpen = false
 	self:_cacheSettings()
 	self:_construct()
@@ -2274,7 +2196,7 @@ function M:_styleNav(instant)
 		if instant then
 			r.btn.BackgroundTransparency = on and 0.35 or 1
 			r.label.TextColor3 = col
-			if r.icon:IsA("TextLabel") then r.icon.TextColor3 = iconCol else r.icon.ImageColor3 = iconCol end
+			paintIcon(r.icon, iconCol, true)
 		else
 			tw(r.btn, { BackgroundTransparency = on and 0.35 or 1 }, 0.15)
 			tw(r.label, { TextColor3 = col }, 0.15)
@@ -2868,19 +2790,20 @@ function M:_renderChips()
 	end
 	for i, item in ipairs(list) do
 		local on = (item.tab == self._activeTab)
+		local chipW = math.clamp(52 + #item.name * 8, 96, 180)
 		local b = txt("TextButton", {
 			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 0, 36), LayoutOrder = i,
+			TextColor3 = on and T.txt or T.dim, Size = UDim2.fromOffset(chipW, 36), LayoutOrder = i,
 		}, R.chips)
 		corner(b, 10)
-		pad(b, 32, 14, 0, 0)
+		pad(b, 0, 12, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
 		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(10, 10)
+		ic.Position = UDim2.fromOffset(8, 10)
 		local caption = txt("TextLabel", {
 			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(32, 0), Size = U2(0, 0, 1, 0), AutomaticSize = AUTO_X,
+			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 0), Size = U2(1, 0, 1, 0),
 		}, b)
 		caption.ZIndex = b.ZIndex + 1
 		b.Activated:Connect(function()
@@ -3186,7 +3109,7 @@ function M:_showDetailPage(id)
 		local on = pid == page.id
 		r.btn.BackgroundColor3 = on and T.cardHi or T.card
 		r.btn.TextColor3 = on and T.txt or T.dim
-		if r.icon:IsA("TextLabel") then r.icon.TextColor3 = on and T.accent or T.dim else r.icon.ImageColor3 = on and T.accent or T.dim end
+		paintIcon(r.icon, on and T.accent or T.dim, true)
 	end
 	local pr = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0) }, R.dContent)
 	self._pageRoot = pr

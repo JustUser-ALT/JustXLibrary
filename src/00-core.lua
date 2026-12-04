@@ -140,6 +140,7 @@ local Icons = createIconsModule({
     LoadString = loadstring
 })
 local mkIcon = Icons.Make
+local resolveIcon = Icons.Resolve
 local Backgrounds = createBackgroundsModule({
     JL = JL,
     Enum = Enum,
