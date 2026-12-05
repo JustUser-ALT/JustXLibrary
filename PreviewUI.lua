@@ -1912,7 +1912,6 @@ function M:_build()
 			if R and self._root and self._root.Visible then
 				local ms = self._ft * 1000
 				if R.statFT and R.statFT.Parent then R.statFT.Text = string.format("%.1f ms", ms) end
-				if R.footL and R.footL.Parent then R.footL.Text = string.format("%d FPS  ·  %.1f ms", math.floor(1000 / math.max(ms, 0.1) + 0.5), ms) end
 			end
 		end
 	end)
@@ -2003,27 +2002,13 @@ function M:_applyTopbar()
 	local R = self._R
 	if not R then return end
 	local hide = self._mode ~= "wide" and self._pageId == "assets" and self._drawerOpen == true
-	local foot = self._mode ~= "compact"
+	local top = hide and 0 or 56
 	R.top.Visible = not hide
 	R.top.BackgroundTransparency = 0
 	R.topStroke.Transparency = 0.3
 	R.topGlow.Enabled = true
-	R.foot.Visible = foot
-	local top, bottom = hide and 0 or 56, foot and 32 or 0
 	R.pages.Position = U2(0, 0, 0, top)
-	R.pages.Size = U2(1, 0, 1, -(top + bottom))
-end
-
-function M:_refreshFoot()
-	local R = self._R
-	if not R or not R.footM then return end
-	R.footM.Text = self._selected and ("Selected: " .. tostring(self._selected.Name)) or "No asset selected"
-	local plugins = self:GetPlugins()
-	local active = 0
-	for _, p in ipairs(plugins) do
-		if p.Enabled then active = active + 1 end
-	end
-	R.footR.Text = string.format("%d/%d plugins  ·  v%s", active, #plugins, M.Version)
+	R.pages.Size = U2(1, 0, 1, -top)
 end
 
 function M:_construct()
@@ -2145,13 +2130,6 @@ function M:_construct()
 	R.home, R.plugins, R.settingsPage, R.about = scrollPage("home"), scrollPage("plugins"), scrollPage("settings"), scrollPage("about")
 	self:_constructAssets(R)
 
-	R.foot = new("Frame", { Name = "Foot", BackgroundColor3 = T.panel, BorderSizePixel = 0, AnchorPoint = V2(0, 1), Position = U2(0, 0, 1, 0), Size = U2(1, 0, 0, 26), ClipsDescendants = true }, R.main)
-	corner(R.foot, 10)
-	stroke(R.foot, T.border, 1, 0.3)
-	R.footL = txt("TextLabel", { Text = "", Font = GM, TextSize = 11, TextColor3 = T.dim, Position = UDim2.fromOffset(12, 0), Size = U2(0.3, -12, 1, 0) }, R.foot)
-	R.footM = txt("TextLabel", { Text = "", TextSize = 11, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Position = U2(0.3, 0, 0, 0), Size = U2(0.4, 0, 1, 0) }, R.foot)
-	R.footR = txt("TextLabel", { Text = "", TextSize = 11, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.7, 0, 0, 0), Size = U2(0.3, -12, 1, 0) }, R.foot)
-
 	R.overlay = new("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), ZIndex = 50, Visible = false }, ui)
 
 	R.pageFrames.assets = R.assetsPage
@@ -2162,7 +2140,6 @@ function M:_construct()
 		startPage = "home"
 	end
 	self._pageId = nil
-	self:_refreshFoot()
 	self:_showPage(startPage)
 	if self._selected and not self._selected._dead then
 		self:_openDetail()
@@ -2283,7 +2260,6 @@ end
 
 function M:_pluginsChanged()
 	if not self._R then return end
-	self:_refreshFoot()
 	local id = self._pageId
 	if id == "home" then self:_renderHome() elseif id == "plugins" then self:_renderPlugins() elseif id == "about" then self:_renderAbout() end
 end
@@ -2981,7 +2957,6 @@ function M:_select(asset)
 	self._selected = asset
 	self:_markSelected()
 	self:_openDetail()
-	self:_refreshFoot()
 	safe(asset.Callback, asset)
 end
 
@@ -3003,7 +2978,6 @@ function M:_closeDetail()
 	self:_closeMenu()
 	self:_markSelected()
 	self:_applyAssetsLayout()
-	self:_refreshFoot()
 end
 
 function M:_controlsFor(asset)
