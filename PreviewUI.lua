@@ -2554,62 +2554,176 @@ function M:_renderHome()
 	local c = freshContainer(R.home, 12)
 	local mode = self._mode or "wide"
 	local compact = mode == "compact"
-
-	local hero = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, LayoutOrder = 1, Size = U2(1, 0, 0, compact and 168 or 176), ClipsDescendants = true }, c)
-	corner(hero, 16)
-	stroke(hero, T.border, 1, 0.3)
-	new("UIGradient", { Color = ColorSequence.new(T.accent:Lerp(T.panel, 0.62), T.panel), Rotation = 20 }, hero)
-	local orb = new("Frame", { BackgroundColor3 = T.accent, BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = V2(0.5, 0.5), Position = U2(1, -50, 0.5, 0), Size = UDim2.fromOffset(190, 190) }, hero)
-	corner(orb, 95)
-	local orb2 = new("Frame", { BackgroundColor3 = T.accent, BackgroundTransparency = 0.6, BorderSizePixel = 0, AnchorPoint = V2(0.5, 0.5), Position = U2(1, -50, 0.5, 0), Size = UDim2.fromOffset(96, 96) }, hero)
-	corner(orb2, 48)
-	TS:Create(orb, TweenInfo.new(4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = U2(1, -50, 0.5, 14) }):Play()
-	badge(hero, "✦  Welcome to " .. self.Title, T.accent, UDim2.fromOffset(16, 16))
-	txt("TextLabel", {
-		Text = self._opts.HeroTitle or "Preview models, rigs and animations.", Font = GB, TextSize = compact and 17 or 22, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
-		TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = U2(compact and 1 or 0.62, -32, 0, 56),
-	}, hero)
-	mkButton(hero, { Text = "Browse assets", Icon = "box", Primary = true, Position = UDim2.new(0, 16, 1, -54), Size = UDim2.fromOffset(compact and 132 or 150, 40), Callback = function() self:_showPage("assets") end })
-	mkButton(hero, { Text = "Plugins", Icon = "blocks", Position = UDim2.new(0, compact and 158 or 176, 1, -54), Size = UDim2.fromOffset(compact and 96 or 120, 40), Callback = function() self:_showPage("plugins") end })
-
-	local changelog = self:_changelogPanel(c, 2)
+	local wide = not compact and (self._Wm or 600) >= 640
 	local plugins = self:GetPlugins()
-	sectionHeader(c, 3, "Plugins", "See all", function() self:_showPage("plugins") end)
-	if #plugins == 0 then
+	local active = 0
+	for _, p in ipairs(plugins) do if p.Enabled then active = active + 1 end end
+
+	-- Main welcome panel
+	local hero = new("Frame", {
+		BackgroundColor3 = T.panel, BorderSizePixel = 0, LayoutOrder = 1,
+		Size = U2(1, 0, 0, compact and 184 or 194), ClipsDescendants = true,
+	}, c)
+	corner(hero, 18)
+	stroke(hero, T.border, 1, 0.18)
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, T.accent:Lerp(T.panel, 0.56)),
+			ColorSequenceKeypoint.new(0.58, T.panel),
+			ColorSequenceKeypoint.new(1, T.card),
+		}), Rotation = 12,
+	}, hero)
+	local orb = new("Frame", {
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.86, BorderSizePixel = 0,
+		AnchorPoint = V2(0.5, 0.5), Position = U2(1, -66, 0.5, 0),
+		Size = UDim2.fromOffset(220, 220),
+	}, hero)
+	corner(orb, 110)
+	local orbInner = new("Frame", {
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.76, BorderSizePixel = 0,
+		AnchorPoint = V2(0.5, 0.5), Position = U2(0.5, 0, 0.5, 0),
+		Size = UDim2.fromOffset(132, 132),
+	}, orb)
+	corner(orbInner, 66)
+	local orbCore = new("Frame", {
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.38, BorderSizePixel = 0,
+		AnchorPoint = V2(0.5, 0.5), Position = U2(0.5, 0, 0.5, 0),
+		Size = UDim2.fromOffset(54, 54),
+	}, orbInner)
+	corner(orbCore, 27)
+	TS:Create(orb, TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Position = U2(1, -66, 0.5, 12),
+	}):Play()
+
+	badge(hero, "✦  JUST X LIBRARY", T.accent, UDim2.fromOffset(18, 18))
+	local title = txt("TextLabel", {
+		Text = self._opts.HeroTitle or "Your creative workspace.",
+		Font = GB, TextSize = compact and 19 or 25, TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		Position = UDim2.fromOffset(18, 49), Size = U2(compact and 0.88 or 0.68, -22, 0, 58),
+	}, hero)
+	local subtitle = txt("TextLabel", {
+		Text = self._opts.HeroSubtitle or "Explore assets, preview content and manage your extensions.",
+		Font = GM, TextSize = 11, TextColor3 = T.dim, TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		Position = UDim2.fromOffset(19, 110), Size = U2(compact and 0.9 or 0.66, -24, 0, 32),
+	}, hero)
+	mkButton(hero, {
+		Text = "Browse assets", Icon = "box", Primary = true,
+		Position = UDim2.new(0, 18, 1, -48), Size = UDim2.fromOffset(compact and 136 or 150, 36),
+		Callback = function() self:_showPage("assets") end,
+	})
+	mkButton(hero, {
+		Text = "Manage plugins", Icon = "blocks",
+		Position = UDim2.new(0, compact and 164 or 178, 1, -48), Size = UDim2.fromOffset(compact and 132 or 142, 36),
+		Callback = function() self:_showPage("plugins") end,
+	})
+
+	-- At-a-glance dashboard metrics
+	local stats = new("Frame", {
+		BackgroundTransparency = 1, LayoutOrder = 2,
+		Size = U2(1, 0, 0, 68),
+	}, c)
+	local statGrid = new("UIGridLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		CellPadding = UDim2.fromOffset(8, 0),
+		CellSize = UDim2.new(1/3, -6, 1, 0),
+	}, stats)
+	local function metric(order, label, value, iconName)
+		local card = new("Frame", {
+			BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = order,
+			Size = U2(1, 0, 1, 0),
+		}, stats)
+		corner(card, 13)
+		stroke(card, T.border, 1, 0.42)
+		local iconBack = new("Frame", {
+			BackgroundColor3 = T.accent, BackgroundTransparency = 0.86, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(10, 11), Size = UDim2.fromOffset(28, 28),
+		}, card)
+		corner(iconBack, 8)
+		local icon = mkIcon(iconBack, iconName, 14, T.accent)
+		icon.Position = UDim2.fromOffset(7, 7)
 		txt("TextLabel", {
-			Text = self._pluginLoadError and ("Plugin Core unavailable: " .. self._pluginLoadError) or "No plugins in the registry yet.",
-			TextColor3 = T.dim, TextSize = 12, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 4,
+			Text = tostring(value), Font = GB, TextSize = 18, TextColor3 = T.txt,
+			Position = UDim2.fromOffset(46, 9), Size = U2(1, -54, 0, 23),
+		}, card)
+		txt("TextLabel", {
+			Text = label, Font = GM, TextSize = 9, TextColor3 = T.dim,
+			Position = UDim2.fromOffset(46, 32), Size = U2(1, -54, 0, 16),
+		}, card)
+	end
+	metric(1, "ASSETS IN LIBRARY", #self._assets, "box")
+	metric(2, "AVAILABLE PLUGINS", #plugins, "blocks")
+	metric(3, "ACTIVE PLUGINS", active, "check-circle")
+
+	-- Release notes are a primary part of the dashboard
+	local changelog = self:_changelogPanel(c, 3)
+
+	-- Plugin preview
+	sectionHeader(c, 4, "Discover plugins", "View all", function() self:_showPage("plugins") end)
+	if #plugins == 0 then
+		local empty = new("Frame", {
+			BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = 5,
+			Size = U2(1, 0, 0, 58),
 		}, c)
+		corner(empty, 12)
+		local emptyIcon = mkIcon(empty, "blocks", 17, T.dim)
+		emptyIcon.Position = UDim2.fromOffset(14, 20)
+		txt("TextLabel", {
+			Text = self._pluginLoadError and ("Plugin Core unavailable: " .. self._pluginLoadError) or "No plugins have been added yet.",
+			TextColor3 = T.dim, TextSize = 11, TextWrapped = true,
+			Position = UDim2.fromOffset(42, 0), Size = U2(1, -54, 1, 0),
+		}, empty)
 	else
 		local shown = {}
 		for i = 1, math.min(#plugins, 4) do shown[i] = plugins[i] end
-		self:_pluginGrid(c, 4, shown, 240, 168)
+		self:_pluginGrid(c, 5, shown, 240, 168)
 	end
 
-	local lower = new("Frame", { BackgroundTransparency = 1, LayoutOrder = 5, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, c)
-	local wide = mode ~= "compact" and (self._Wm or 600) >= 640
+	-- Utility cards
+	local lower = new("Frame", {
+		BackgroundTransparency = 1, LayoutOrder = 6,
+		Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y,
+	}, c)
 	listLayout(lower, 10, wide)
 	local quick = new("Frame", {
-		BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = 1, Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0), AutomaticSize = AUTO_Y,
+		BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = 1,
+		Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0),
+		AutomaticSize = AUTO_Y,
 	}, lower)
 	corner(quick, 14)
-	stroke(quick, T.border, 1, 0.3)
+	stroke(quick, T.border, 1, 0.35)
 	pad(quick, 12, 12, 12, 12)
-	listLayout(quick, 6)
-	txt("TextLabel", { Text = "Quick actions", Font = GB, TextSize = 14, Size = U2(1, 0, 0, 20), LayoutOrder = 0 }, quick)
-	local actions = { { Name = "Browse assets", Icon = "box", Callback = function() self:_showPage("assets") end },
-		{ Name = "Manage plugins", Icon = "blocks", Callback = function() self:_showPage("plugins") end } }
+	listLayout(quick, 7)
+	local quickHead = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 22), LayoutOrder = 0 }, quick)
+	txt("TextLabel", { Text = "Quick actions", Font = GB, TextSize = 14, Size = U2(0.7, 0, 1, 0) }, quickHead)
+	txt("TextLabel", { Text = "SHORTCUTS", Font = GB, TextSize = 8, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.7, 0, 0, 0), Size = U2(0.3, 0, 1, 0) }, quickHead)
+	local actions = {
+		{ Name = "Browse assets", Icon = "box", Callback = function() self:_showPage("assets") end },
+		{ Name = "Manage plugins", Icon = "blocks", Callback = function() self:_showPage("plugins") end },
+	}
 	for _, q in ipairs(self._quick) do actions[#actions + 1] = q end
 	for i, q in ipairs(actions) do
-		local b = txt("TextButton", { BackgroundTransparency = 0, BackgroundColor3 = T.input, Size = U2(1, 0, 0, 42), LayoutOrder = i }, quick)
+		local b = txt("TextButton", {
+			BackgroundTransparency = 0, BackgroundColor3 = T.input,
+			Size = U2(1, 0, 0, 40), LayoutOrder = i, AutoButtonColor = true,
+		}, quick)
 		corner(b, 10)
-		local ic = mkIcon(b, q.Icon, 16, T.accent)
-		ic.Position = UDim2.fromOffset(12, 13)
-		txt("TextLabel", { Text = q.Name, Font = GM, TextSize = 13, Position = UDim2.fromOffset(38, 0), Size = U2(1, -64, 1, 0) }, b)
-		txt("TextLabel", { Text = "›", Font = GB, TextSize = 18, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(1, -12, 0, 0), AnchorPoint = V2(1, 0), Size = UDim2.fromOffset(20, 42) }, b)
+		local ic = mkIcon(b, q.Icon, 15, T.accent)
+		ic.Position = UDim2.fromOffset(12, 12)
+		txt("TextLabel", {
+			Text = q.Name, Font = GM, TextSize = 12,
+			Position = UDim2.fromOffset(38, 0), Size = U2(1, -64, 1, 0),
+		}, b)
+		txt("TextLabel", {
+			Text = "›", Font = GB, TextSize = 18, TextColor3 = T.dim,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Position = U2(1, -12, 0, 0), AnchorPoint = V2(1, 0),
+			Size = UDim2.fromOffset(20, 40),
+		}, b)
 		b.Activated:Connect(function() safe(q.Callback) end)
 	end
-	local info = self:_infoPanel(lower, 1)
+	local info = self:_infoPanel(lower, 2)
 	info.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
 end
 
