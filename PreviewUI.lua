@@ -1989,7 +1989,7 @@ function M:_layout()
 		self:_styleNav(true)
 		R.sub.Visible = mode ~= "compact"
 		R.palBtn.Visible = mode == "wide"
-		R.search.Size = U2(1, mode == "wide" and -100 or -42, 1, 0)
+		R.search.Size = U2(1, mode == "wide" and -94 or -38, 1, 0)
 	end
 	self:_applyAssetsLayout()
 	if modeChanged or math.abs((self._renderedW or 0) - self._Wm) > 30 then
@@ -2002,7 +2002,7 @@ function M:_applyTopbar()
 	local R = self._R
 	if not R then return end
 	local hide = self._mode ~= "wide" and self._pageId == "assets" and self._drawerOpen == true
-	local top = hide and 0 or 56
+	local top = hide and 0 or 48
 	R.top.Visible = not hide
 	R.top.BackgroundTransparency = 0
 	R.topStroke.Transparency = 0.3
@@ -2057,8 +2057,8 @@ function M:_construct()
 	R.statusVer = txt("TextLabel", { Text = "v" .. M.Version, TextSize = 11, TextColor3 = T.dim, Position = UDim2.fromOffset(22, 16), Size = U2(1, -22, 0, 16) }, R.status)
 
 	R.main = new("Frame", { Name = "Main", BackgroundTransparency = 1 }, ui)
-	R.top = new("Frame", { Name = "Top", BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1, 0, 0, 48), ClipsDescendants = true }, R.main)
-	corner(R.top, 14)
+	R.top = new("Frame", { Name = "Top", BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1, 0, 0, 40), ClipsDescendants = true }, R.main)
+	corner(R.top, 12)
 	R.topStroke = stroke(R.top, T.border, 1, 0.3)
 	local topGlow = stroke(R.top, T.accent, 1.5, 0.14)
 	R.topGlow = topGlow
@@ -2082,32 +2082,32 @@ function M:_construct()
 	TS:Create(topGlowGradient, TweenInfo.new(4.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {
 		Rotation = 360,
 	}):Play()
-	local logo = txt("TextButton", { BackgroundTransparency = 0, BackgroundColor3 = T.accent, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(36, 36) }, R.top)
-	corner(logo, 10)
-	centerIcon(logo, self.Icon, 20, Color3.new(1, 1, 1))
+	local logo = txt("TextButton", { BackgroundTransparency = 0, BackgroundColor3 = T.accent, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(30, 30) }, R.top)
+	corner(logo, 9)
+	centerIcon(logo, self.Icon, 17, Color3.new(1, 1, 1))
 	logo.Activated:Connect(function() self:_openPalette() end)
-	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 14, Position = UDim2.fromOffset(52, 6), Size = UDim2.fromOffset(150, 18), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
+	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 13, Position = UDim2.fromOffset(44, 3), Size = UDim2.fromOffset(158, 17), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
 	R.sub = txt("TextLabel", {
 		Text = self._opts.Subtitle or "Advanced development tools", TextSize = 11, TextColor3 = T.dim,
-		Position = UDim2.fromOffset(52, 24), Size = UDim2.fromOffset(150, 16), TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(44, 20), Size = UDim2.fromOffset(158, 14), TextTruncate = Enum.TextTruncate.AtEnd,
 	}, R.top)
 	local searchBox = new("Frame", {
 		BackgroundColor3 = T.input, BorderSizePixel = 0, AnchorPoint = V2(1, 0.5),
-		Position = U2(1, -8, 0.5, 0), Size = U2(1, -222, 0, 34),
+		Position = U2(1, -6, 0.5, 0), Size = U2(1, -214, 0, 30),
 	}, R.top)
 	corner(searchBox, 10)
 	stroke(searchBox, T.border, 1, 0.3)
 	stroke(searchBox, T.border, 1, 0.22)
 	local lens = mkIcon(searchBox, "search", 16, T.dim)
-	lens.Position = UDim2.fromOffset(10, 9)
+	lens.Position = UDim2.fromOffset(9, 7)
 	R.search = txt("TextBox", {
-		PlaceholderText = "Search assets and plugins…", PlaceholderColor3 = T.dim, TextSize = 13, ClearTextOnFocus = false,
-		Text = self._query, Position = UDim2.fromOffset(34, 0), Size = U2(1, -42, 1, 0),
+		PlaceholderText = "Search assets and plugins…", PlaceholderColor3 = T.dim, TextSize = 12, ClearTextOnFocus = false,
+		Text = self._query, Position = UDim2.fromOffset(30, 0), Size = U2(1, -38, 1, 0),
 	}, searchBox)
 	R.searchBox = searchBox
 	R.palBtn = txt("TextButton", {
 		BackgroundTransparency = 0, BackgroundColor3 = T.card, Text = "Ctrl K", Font = GM, TextSize = 11, TextColor3 = T.dim,
-		TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = V2(1, 0.5), Position = U2(1, -6, 0.5, 0), Size = UDim2.fromOffset(52, 22),
+		TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = V2(1, 0.5), Position = U2(1, -5, 0.5, 0), Size = UDim2.fromOffset(48, 20),
 	}, searchBox)
 	corner(R.palBtn, 6)
 	R.palBtn.Activated:Connect(function() self:_openPalette() end)
@@ -2638,21 +2638,21 @@ end
 function M:_constructAssets(R)
 	R.assetsPage = new("Frame", { Name = "assets", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), Visible = false }, R.pages)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
-	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 48) }, R.gridCol)
+	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 40) }, R.gridCol)
 	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 20, 0, 2), Size = U2(1, -120, 1, -4), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 16, 0, 1), Size = U2(1, -108, 1, -2), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 		ClipsDescendants = false,
 	}, chipRow)
-	pad(R.chips, 12, 10, 0, 0)
-	local chipLayout = listLayout(R.chips, 6, true)
+	pad(R.chips, 8, 8, 0, 0)
+	local chipLayout = listLayout(R.chips, 5, true)
 	chipLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	local views = new("Frame", { BackgroundTransparency = 1, AnchorPoint = V2(1, 0), Position = U2(1, 0, 0, 0), Size = UDim2.fromOffset(86, 38) }, chipRow)
-	local gridBtn = mkIconButton(views, "layout-grid", 38, function() self._listMode = false; B.cfgSet("_pv_list", false); self:_rebuildCards() end)
-	local listBtn = mkIconButton(views, "list", 38, function() self._listMode = true; B.cfgSet("_pv_list", true); self:_rebuildCards() end)
-	listBtn.Position = UDim2.fromOffset(44, 0)
+	local views = new("Frame", { BackgroundTransparency = 1, AnchorPoint = V2(1, 0), Position = U2(1, 0, 0, 0), Size = UDim2.fromOffset(72, 30) }, chipRow)
+	local gridBtn = mkIconButton(views, "layout-grid", 30, function() self._listMode = false; B.cfgSet("_pv_list", false); self:_rebuildCards() end)
+	local listBtn = mkIconButton(views, "list", 30, function() self._listMode = true; B.cfgSet("_pv_list", true); self:_rebuildCards() end)
+	listBtn.Position = UDim2.fromOffset(36, 0)
 	R.gridScroll = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 48), Size = U2(1, 0, 1, -48),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 40), Size = U2(1, 0, 1, -40),
 		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, R.gridCol)
@@ -2768,20 +2768,20 @@ function M:_renderChips()
 	end
 	for i, item in ipairs(list) do
 		local on = (item.tab == self._activeTab)
-		local chipW = math.clamp(52 + #item.name * 8, 96, 180)
+		local chipW = math.clamp(42 + #item.name * 7, 76, 140)
 		local b = txt("TextButton", {
-			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 13,
-			TextColor3 = on and T.txt or T.dim, Size = UDim2.fromOffset(chipW, 36), LayoutOrder = i,
+			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 12,
+			TextColor3 = on and T.txt or T.dim, Size = UDim2.fromOffset(chipW, 30), LayoutOrder = i,
 		}, R.chips)
 		corner(b, 10)
-		pad(b, 0, 12, 0, 0)
+		pad(b, 0, 8, 0, 0)
 		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
-		local ic = mkIcon(b, item.icon, 16, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(8, 10)
+		local ic = mkIcon(b, item.icon, 14, on and T.accent or T.dim)
+		ic.Position = UDim2.fromOffset(7, 8)
 		local caption = txt("TextLabel", {
-			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 13,
+			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 12,
 			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Center,
-			Position = UDim2.fromOffset(0, 0), Size = U2(1, 0, 1, 0),
+			Position = UDim2.fromOffset(24, 0), Size = U2(1, -28, 1, 0),
 		}, b)
 		caption.ZIndex = b.ZIndex + 1
 		b.Activated:Connect(function()
