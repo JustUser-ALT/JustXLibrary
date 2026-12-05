@@ -2639,14 +2639,25 @@ function M:_constructAssets(R)
 	R.assetsPage = new("Frame", { Name = "assets", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), Visible = false }, R.pages)
 	R.gridCol = new("Frame", { Name = "GridCol", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, R.assetsPage)
 	local chipRow = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 40) }, R.gridCol)
-	R.chips = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Position = U2(0, 16, 0, 1), Size = U2(1, -108, 1, -2), CanvasSize = U2(0, 0, 0, 0),
-		AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
-		ClipsDescendants = false,
+	R.categoryButton = txt("TextButton", {
+		BackgroundColor3 = T.card, BackgroundTransparency = 0, BorderSizePixel = 0, Text = "",
+		Position = UDim2.fromOffset(4, 3), Size = U2(1, -88, 0, 32),
 	}, chipRow)
-	pad(R.chips, 8, 8, 0, 0)
-	local chipLayout = listLayout(R.chips, 5, true)
-	chipLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	corner(R.categoryButton, 10)
+	stroke(R.categoryButton, T.border, 1, 0.25)
+	local categoryIcon = mkIcon(R.categoryButton, "layers", 16, T.accent)
+	categoryIcon.Position = UDim2.fromOffset(10, 8)
+	R.categoryLabel = txt("TextLabel", {
+		Text = "All assets", Font = GM, TextSize = 12, TextColor3 = T.txt,
+		Position = UDim2.fromOffset(34, 0), Size = U2(1, -66, 1, 0),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, R.categoryButton)
+	local categoryArrow = mkIcon(R.categoryButton, "chevron-down", 14, T.dim)
+	categoryArrow.AnchorPoint = V2(1, 0.5)
+	categoryArrow.Position = U2(1, -10, 0.5, 0)
+	R.categoryButton.Activated:Connect(function()
+		self:_openCategoryMenu(R.categoryButton)
+	end)
 	local views = new("Frame", { BackgroundTransparency = 1, AnchorPoint = V2(1, 0), Position = U2(1, 0, 0, 0), Size = UDim2.fromOffset(72, 30) }, chipRow)
 	local gridBtn = mkIconButton(views, "layout-grid", 30, function() self._listMode = false; B.cfgSet("_pv_list", false); self:_rebuildCards() end)
 	local listBtn = mkIconButton(views, "list", 30, function() self._listMode = true; B.cfgSet("_pv_list", true); self:_rebuildCards() end)
@@ -2758,38 +2769,108 @@ end
 
 function M:_renderChips()
 	local R = self._R
-	if not R or not R.chips then return end
-	for _, ch in ipairs(R.chips:GetChildren()) do
-		if not ch:IsA("UIListLayout") then ch:Destroy() end
+	if not R or not R.categoryButton then return end
+	local active = self._activeTab
+	R.categoryLabel.Text = active and tostring(active.Name) or "All assets"
+	local icon = R.categoryButton:FindFirstChild("IconImage") or R.categoryButton:FindFirstChildWhichIsA("TextLabel")
+	if icon then paintIcon(icon, T.accent, true) end
+end
+
+function M:_openCategoryMenu(anchor)
+	local R = self._R
+	if not R or not R.overlay or not anchor or not anchor.Parent then return end
+	self:_closeMenu()
+	R.overlay.Visible = true
+	local catcher = txt("TextButton", { Size = U2(1, 0, 1, 0), ZIndex = 50 }, R.overlay)
+	catcher.Activated:Connect(function() self:_closeMenu() end)
+
+	local items = { { name = "All assets", icon = "layout-grid", tab = nil } }
+	for _, tab in ipairs(self._tabs) do
+		items[#items + 1] = { name = tostring(tab.Name), icon = tab.Icon or "folder", tab = tab }
 	end
-	local list = { { name = "All", icon = "layout-grid" } }
-	for _, t in ipairs(self._tabs) do
-		list[#list + 1] = { name = t.Name, icon = t.Icon, tab = t }
-	end
-	for i, item in ipairs(list) do
-		local on = (item.tab == self._activeTab)
-		local chipW = math.clamp(42 + #item.name * 7, 76, 140)
-		local b = txt("TextButton", {
-			BackgroundTransparency = 0, BackgroundColor3 = on and T.cardHi or T.card, Text = "", Font = GM, TextSize = 12,
-			TextColor3 = on and T.txt or T.dim, Size = UDim2.fromOffset(chipW, 30), LayoutOrder = i,
-		}, R.chips)
-		corner(b, 10)
-		pad(b, 0, 8, 0, 0)
-		stroke(b, on and T.accent or T.border, 1, on and 0 or 0.4)
-		local ic = mkIcon(b, item.icon, 14, on and T.accent or T.dim)
-		ic.Position = UDim2.fromOffset(7, 8)
-		local caption = txt("TextLabel", {
-			BackgroundTransparency = 1, Text = item.name, Font = GM, TextSize = 12,
-			TextColor3 = on and T.txt or T.dim, TextXAlignment = Enum.TextXAlignment.Center,
-			Position = UDim2.fromOffset(24, 0), Size = U2(1, -28, 1, 0),
-		}, b)
-		caption.ZIndex = b.ZIndex + 1
-		b.Activated:Connect(function()
+
+	local k = curScale()
+	local W, H = self:_dims()
+	local width = math.min(280, W - 20)
+	local visibleRows = math.min(#items, 7)
+	local headerH, rowH = 38, 40
+	local height = headerH + visibleRows * rowH + 10
+	local ap = (anchor.AbsolutePosition - R.overlay.AbsolutePosition) / k
+	local asz = anchor.AbsoluteSize / k
+	local x = math.clamp(ap.X, 10, math.max(10, W - width - 10))
+	local y = ap.Y + asz.Y + 5
+	if y + height > H - 8 then y = math.max(8, ap.Y - height - 5) end
+
+	local panel = new("Frame", {
+		BackgroundColor3 = T.panel, BorderSizePixel = 0, ClipsDescendants = true,
+		Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height), ZIndex = 51,
+	}, R.overlay)
+	corner(panel, 13)
+	stroke(panel, T.border, 1, 0.15)
+	local heading = txt("TextLabel", {
+		Text = "CATEGORIES", Font = GB, TextSize = 10, TextColor3 = T.dim,
+		Position = UDim2.fromOffset(13, 0), Size = U2(1, -26, 0, headerH),
+		ZIndex = 52,
+	}, panel)
+	local scroll = new("ScrollingFrame", {
+		BackgroundTransparency = 1, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(6, headerH), Size = U2(1, -12, 1, -headerH - 6),
+		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y,
+		ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
+		ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 52,
+	}, panel)
+	local content = new("Frame", {
+		BackgroundTransparency = 1, Size = U2(1, -4, 0, 0), AutomaticSize = AUTO_Y,
+	}, scroll)
+	listLayout(content, 2)
+	for i, item in ipairs(items) do
+		local on = item.tab == self._activeTab
+		local count = 0
+		for _, asset in ipairs(self._assets) do
+			if self:_inScope(item.tab, asset) then count = count + 1 end
+		end
+		local button = txt("TextButton", {
+			BackgroundColor3 = on and T.cardHi or T.panel,
+			BackgroundTransparency = on and 0 or 1,
+			Text = "", Size = U2(1, 0, 0, rowH), LayoutOrder = i, ZIndex = 53,
+		}, content)
+		corner(button, 8)
+		local ic = mkIcon(button, item.icon or "folder", 16, on and T.accent or T.dim)
+		ic.Position = UDim2.fromOffset(9, 12)
+		ic.ZIndex = 54
+		txt("TextLabel", {
+			Text = item.name, Font = GM, TextSize = 12, TextColor3 = on and T.txt or T.dim,
+			Position = UDim2.fromOffset(34, 0), Size = U2(1, -94, 1, 0),
+			TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 54,
+		}, button)
+		txt("TextLabel", {
+			Text = tostring(count), Font = GM, TextSize = 11, TextColor3 = T.dim,
+			TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = V2(1, 0),
+			Position = U2(1, -30, 0, 0), Size = UDim2.fromOffset(28, rowH), ZIndex = 54,
+		}, button)
+		if on then
+			local check = mkIcon(button, "check", 14, T.accent)
+			check.AnchorPoint, check.Position = V2(1, 0.5), U2(1, -8, 0.5, 0)
+			check.ZIndex = 55
+		end
+		button.MouseEnter:Connect(function()
+			if not touchLast() and not on then
+				button.BackgroundTransparency = 0
+				button.BackgroundColor3 = T.cardHi
+			end
+		end)
+		button.MouseLeave:Connect(function()
+			if not on and button.Parent then button.BackgroundTransparency = 1 end
+		end)
+		button.Activated:Connect(function()
 			self._activeTab = item.tab
+			self:_closeMenu()
 			self:_renderChips()
 			self:_applyFilter()
 		end)
 	end
+	zAll(panel, 52)
+	panel.ZIndex = 51
 end
 
 function M:_rebuildCards()
