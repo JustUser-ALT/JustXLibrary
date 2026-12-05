@@ -1079,10 +1079,7 @@ function M.new(bridge, opts)
 	self._ft = 1 / 60
 	attachControls(self)
 
-	self._settings = { _pv = self }
-	attachControls(self._settings)
 	self:_cacheSettings()
-	self:_buildSettingsControls()
 
 	-- Plugin Core lives outside PreviewUI; plugins own their implementation files.
 	self._plugins, self._pluginLoadError = nil, nil
@@ -1152,22 +1149,14 @@ function M:_cacheSettings()
 	self._listMode = S("list", false) == true
 end
 
-function M:_buildSettingsControls()
-	local s = self._settings
-	makeControl(s, "Toggle", { Name = "Auto-rotate preview", Default = true, Flag = "_pv_autorotate",
-		Callback = function(v) self._auto = v == true end })
-	makeControl(s, "Slider", { Name = "Rotation speed", Min = 5, Max = 120, Step = 5, Default = 40, Suffix = "°/s",
-		Flag = "_pv_rotspeed", Callback = function(v) self._rotSpeed = math.rad(v) end })
-	makeControl(s, "Toggle", { Name = "Ground disc under models", Default = true, Flag = "_pv_ground",
-		Callback = function(v) self._ground = v == true end })
-	makeControl(s, "Slider", { Name = "Card size", Min = 100, Max = 240, Step = 10, Default = 140, Suffix = " px",
-		Flag = "_pv_card", Callback = function(v)
-			self._minCell = v
-			self:_fitGrid()
-		end })
-	makeControl(s, "Dropdown", { Name = "Layout", Options = { "Auto", "Compact", "Wide" }, Default = "Auto",
-		Flag = "_pv_layout", Callback = function() self:_scheduleLayout() end })
-	makeControl(s, "Toggle", { Name = "Remember last page", Default = true, Flag = "_pv_remember" })
+function M:ApplySettings()
+	self:_cacheSettings()
+	self:_fitGrid()
+	self:_scheduleLayout()
+	self:_rebuildCards()
+	if self._selected and not self._selected._dead then
+		self:_openDetail()
+	end
 end
 
 --------------------------------------------------------------------
@@ -1801,7 +1790,6 @@ function M:_allControls()
 		end
 	end
 	add(self._controls)
-	add(self._settings._controls)
 	for _, t in ipairs(self._tabs) do add(t._controls) end
 	for _, a in ipairs(self._assets) do add(a._controls) end
 	return out
@@ -1957,7 +1945,6 @@ local NAV = {
 	{ id = "home", name = "Home", icon = "house" },
 	{ id = "assets", name = "Assets", icon = "box" },
 	{ id = "plugins", name = "Plugins", icon = "blocks" },
-	{ id = "settings", name = "Settings", icon = "settings" },
 	{ id = "about", name = "About", icon = "info" },
 }
 
@@ -2127,7 +2114,7 @@ function M:_construct()
 		R.pageFrames[id] = sf
 		return sf
 	end
-	R.home, R.plugins, R.settingsPage, R.about = scrollPage("home"), scrollPage("plugins"), scrollPage("settings"), scrollPage("about")
+	R.home, R.plugins, R.about = scrollPage("home"), scrollPage("plugins"), scrollPage("about")
 	self:_constructAssets(R)
 
 	R.overlay = new("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), ZIndex = 50, Visible = false }, ui)
@@ -2236,7 +2223,6 @@ function M:_renderCurrent()
 	local id = self._pageId
 	if id == "home" then self:_renderHome()
 	elseif id == "plugins" then self:_renderPlugins()
-	elseif id == "settings" then self:_renderSettings()
 	elseif id == "about" then self:_renderAbout()
 	elseif id == "assets" then
 		self:_renderChips()
@@ -2245,7 +2231,7 @@ function M:_renderCurrent()
 end
 
 function M:_onSearch()
-	if self._pageId == "home" or self._pageId == "settings" or self._pageId == "about" then
+	if self._pageId == "home" or self._pageId == "about" then
 		if self._query ~= "" then
 			self:_showPage("assets")
 		end
@@ -2593,16 +2579,6 @@ function M:_renderPlugins()
 		return
 	end
 	self:_pluginGrid(c, 2, list, 260, 176)
-end
-
-function M:_renderSettings()
-	local R = self._R
-	if not R or not R.settingsPage then return end
-	local c = freshContainer(R.settingsPage, 8)
-	sectionHeader(c, 0, "Settings")
-	for i, def in ipairs(self._settings._controls) do
-		renderControl(c, def, i)
-	end
 end
 
 function M:_renderAbout()
