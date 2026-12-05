@@ -2072,7 +2072,14 @@ function M:_construct()
 	corner(logo, 9)
 	centerIcon(logo, self.Icon, 17, Color3.new(1, 1, 1))
 	logo.Activated:Connect(function() self:_openPalette() end)
-	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 13, Position = UDim2.fromOffset(44, 3), Size = UDim2.fromOffset(158, 17), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
+	R.title = txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 13, Position = UDim2.fromOffset(44, 3), Size = UDim2.fromOffset(112, 17), TextTruncate = Enum.TextTruncate.AtEnd }, R.top)
+	R.version = txt("TextLabel", {
+		Text = "v" .. M.Version, Font = GB, TextSize = 9, TextColor3 = T.accent,
+		BackgroundColor3 = T.accent, BackgroundTransparency = 0.88,
+		Position = UDim2.fromOffset(160, 4), Size = UDim2.fromOffset(42, 15),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, R.top)
+	corner(R.version, 5)
 	R.sub = txt("TextLabel", {
 		Text = self._opts.Subtitle or "Advanced development tools", TextSize = 11, TextColor3 = T.dim,
 		Position = UDim2.fromOffset(44, 20), Size = UDim2.fromOffset(158, 14), TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2524,30 +2531,6 @@ function M:_changelogPanel(parent, order)
 	return f
 end
 
-function M:_infoPanel(parent, order)
-	local f = new("Frame", { BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = order, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, parent)
-	corner(f, 14)
-	stroke(f, T.border, 1, 0.3)
-	pad(f, 14, 14, 12, 14)
-	listLayout(f, 6)
-	txt("TextLabel", { Text = "Info", Font = GB, TextSize = 14, Size = U2(1, 0, 0, 20), LayoutOrder = 1 }, f)
-	txt("TextLabel", { Text = self.Title .. "  v" .. M.Version, Font = GM, TextSize = 13, TextColor3 = T.accent, Size = U2(1, 0, 0, 18), LayoutOrder = 2 }, f)
-	local plugins = self:GetPlugins()
-	local active = 0
-	for _, p in ipairs(plugins) do if p.Enabled then active = active + 1 end end
-	local function stat(order2, name, value)
-		local line = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 20), LayoutOrder = order2 }, f)
-		txt("TextLabel", { Text = name, TextColor3 = T.dim, TextSize = 12, Size = U2(0.6, 0, 1, 0) }, line)
-		local v = txt("TextLabel", { Text = value, Font = GM, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, Size = U2(1, 0, 1, 0) }, line)
-		return v
-	end
-	stat(3, "Assets", tostring(#self._assets))
-	stat(4, "Plugins", tostring(#plugins))
-	stat(5, "Active plugins", tostring(active))
-	self._R.statFT = stat(6, "Frame time", string.format("%.1f ms", self._ft * 1000))
-	return f
-end
-
 function M:_renderHome()
 	local R = self._R
 	if not R or not R.home then return end
@@ -2685,11 +2668,10 @@ function M:_renderHome()
 		BackgroundTransparency = 1, LayoutOrder = 6,
 		Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y,
 	}, c)
-	listLayout(lower, 10, wide)
+	listLayout(lower, 10)
 	local quick = new("Frame", {
 		BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = 1,
-		Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0),
-		AutomaticSize = AUTO_Y,
+		Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y,
 	}, lower)
 	corner(quick, 14)
 	stroke(quick, T.border, 1, 0.35)
@@ -2723,8 +2705,6 @@ function M:_renderHome()
 		}, b)
 		b.Activated:Connect(function() safe(q.Callback) end)
 	end
-	local info = self:_infoPanel(lower, 2)
-	info.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
 end
 
 function M:_renderPlugins()
