@@ -2804,7 +2804,7 @@ function M:_constructAssets(R)
 		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 	}, R.detail)
 	listLayout(R.dBar, 6, true)
-	R.dContent = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 102), Size = U2(1, -16, 1, -110), ClipsDescendants = true }, R.detail)
+	R.dContent = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 102), Size = U2(1, -28, 1, -110), ClipsDescendants = true }, R.detail)
 end
 
 function M:_applyAssetsLayout()
