@@ -3285,7 +3285,7 @@ end
 
 function M:_buildInfoPage(parent, a)
 	local sf = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, -8, 1, 0), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local c = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, sf)
@@ -3345,10 +3345,10 @@ function M:_buildPreviewPage(parent, a)
 		local frac = #list > 0 and 0.56 or 1
 		if viewport then
 			viewport.Frame.Size = full and U2(1, 0, 1, 0) or U2(1, 0, frac, #list > 0 and -4 or 0)
-			scroll.Position, scroll.Size = U2(0, 0, frac, 4), U2(1, 0, 1 - frac, -4)
+			scroll.Position, scroll.Size = U2(0, 0, frac, 4), U2(1, -8, 1 - frac, -4)
 			scroll.Visible = not full and #list > 0
 		else
-			scroll.Position, scroll.Size, scroll.Visible = U2(0, 0, 0, 0), U2(1, 0, 1, 0), true
+			scroll.Position, scroll.Size, scroll.Visible = U2(0, 0, 0, 0), U2(1, -8, 1, 0), true
 		end
 	end
 	if previewable then
@@ -3373,7 +3373,7 @@ end
 
 function M:_buildControlsPage(parent, a)
 	local sf = new("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0), CanvasSize = U2(0, 0, 0, 0),
+		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, -8, 1, 0), CanvasSize = U2(0, 0, 0, 0),
 		AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local c = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, sf)
