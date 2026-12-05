@@ -3286,7 +3286,7 @@ end
 function M:_buildInfoPage(parent, a)
 	local sf = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0), CanvasSize = U2(0, 0, 0, 0),
-		AutomaticCanvasSize = AUTO_Y, ScrollBarInset = Enum.ScrollBarInset.ScrollBar, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
+		AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local c = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, sf)
 	listLayout(c, 6)
@@ -3337,7 +3337,7 @@ function M:_buildPreviewPage(parent, a)
 	local full, viewport = false, nil
 	local scroll = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y,
-		ScrollBarInset = Enum.ScrollBarInset.ScrollBar, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
+		ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local cl = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, scroll)
 	listLayout(cl, 6)
@@ -3374,7 +3374,7 @@ end
 function M:_buildControlsPage(parent, a)
 	local sf = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, Size = U2(1, 0, 1, 0), CanvasSize = U2(0, 0, 0, 0),
-		AutomaticCanvasSize = AUTO_Y, ScrollBarInset = Enum.ScrollBarInset.ScrollBar, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
+		AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local c = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, sf)
 	listLayout(c, 10)
