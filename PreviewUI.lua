@@ -2801,10 +2801,11 @@ function M:_constructAssets(R)
 	R.dExpand.AnchorPoint, R.dExpand.Position = V2(1, 0), U2(1, -96, 0, 9)
 	R.dBar = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 58), Size = U2(1, -16, 0, 38),
-		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X,
+		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_X, ScrollBarThickness = 0,
+		ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = 5,
 	}, R.detail)
 	listLayout(R.dBar, 6, true)
-	R.dContent = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 102), Size = U2(1, -16, 1, -110), ClipsDescendants = true }, R.detail)
+	R.dContent = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 102), Size = U2(1, -16, 1, -110), ClipsDescendants = true, ZIndex = 1 }, R.detail)
 end
 
 function M:_applyAssetsLayout()
@@ -3219,7 +3220,7 @@ function M:_refreshDetail()
 	for i, p in ipairs(self._curPages) do
 		local b = txt("TextButton", {
 			BackgroundTransparency = 0, BackgroundColor3 = T.card, Text = p.name, Font = GM, TextSize = 13,
-			TextColor3 = T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 1, 0), LayoutOrder = i,
+			TextColor3 = T.dim, AutomaticSize = AUTO_X, Size = U2(0, 0, 1, 0), LayoutOrder = i, ZIndex = 6,
 		}, R.dBar)
 		corner(b, 12)
 		pad(b, 32, 14, 0, 0)
