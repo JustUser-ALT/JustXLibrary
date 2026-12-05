@@ -1945,7 +1945,6 @@ local NAV = {
 	{ id = "home", name = "Home", icon = "house" },
 	{ id = "assets", name = "Assets", icon = "box" },
 	{ id = "plugins", name = "Plugins", icon = "blocks" },
-	{ id = "about", name = "About", icon = "info" },
 }
 
 function M:_layout()
@@ -2114,7 +2113,7 @@ function M:_construct()
 		R.pageFrames[id] = sf
 		return sf
 	end
-	R.home, R.plugins, R.about = scrollPage("home"), scrollPage("plugins"), scrollPage("about")
+	R.home, R.plugins = scrollPage("home"), scrollPage("plugins")
 	self:_constructAssets(R)
 
 	R.overlay = new("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), ZIndex = 50, Visible = false }, ui)
@@ -2223,7 +2222,6 @@ function M:_renderCurrent()
 	local id = self._pageId
 	if id == "home" then self:_renderHome()
 	elseif id == "plugins" then self:_renderPlugins()
-	elseif id == "about" then self:_renderAbout()
 	elseif id == "assets" then
 		self:_renderChips()
 		self:_syncCards()
@@ -2231,7 +2229,7 @@ function M:_renderCurrent()
 end
 
 function M:_onSearch()
-	if self._pageId == "home" or self._pageId == "about" then
+	if self._pageId == "home" then
 		if self._query ~= "" then
 			self:_showPage("assets")
 		end
@@ -2247,7 +2245,7 @@ end
 function M:_pluginsChanged()
 	if not self._R then return end
 	local id = self._pageId
-	if id == "home" then self:_renderHome() elseif id == "plugins" then self:_renderPlugins() elseif id == "about" then self:_renderAbout() end
+	if id == "home" then self:_renderHome() elseif id == "plugins" then self:_renderPlugins() end
 end
 
 function M:_chipsChanged()
@@ -2467,6 +2465,56 @@ function M:_pluginGrid(parent, order, list, minW, cardH)
 	return holder
 end
 
+function M:_changelogPanel(parent, order)
+	local f = new("Frame", { BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = order, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, parent)
+	corner(f, 14)
+	stroke(f, T.border, 1, 0.3)
+	pad(f, 14, 14, 12, 14)
+	listLayout(f, 8)
+	local entries = type(self._opts.Changelog) == "table" and self._opts.Changelog or {}
+	local heading = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 22), LayoutOrder = 0 }, f)
+	txt("TextLabel", { Text = "Changelog", Font = GB, TextSize = 14, Size = U2(0.65, 0, 1, 0) }, heading)
+	txt("TextLabel", { Text = tostring(#entries) .. " RELEASES", Font = GB, TextSize = 9, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.65, 0, 0, 0), Size = U2(0.35, 0, 1, 0) }, heading)
+	if #entries == 0 then
+		txt("TextLabel", { Text = "No updates yet.", TextColor3 = T.dim, TextSize = 12, TextWrapped = true, Size = U2(1, 0, 0, 20), LayoutOrder = 1 }, f)
+		return f
+	end
+	local list = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y, LayoutOrder = 1 }, f)
+	listLayout(list, 6)
+	for i, entry in ipairs(entries) do
+		local title, description, version, changes
+		if type(entry) == "table" then
+			title = entry.Title or entry.Name or entry.Version
+			description = entry.Description or entry.Desc or entry.Text
+			version = entry.Version
+			changes = type(entry.Changes) == "table" and entry.Changes or {}
+		else
+			description = entry
+			changes = {}
+		end
+		title = title ~= nil and tostring(title) or (version and ("Version " .. tostring(version)) or ("Update " .. tostring(i)))
+		description = description ~= nil and tostring(description) or ""
+		local item = new("Frame", { BackgroundColor3 = T.input, BorderSizePixel = 0, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y, LayoutOrder = i }, list)
+		corner(item, 9)
+		pad(item, 10, 10, 8, 8)
+		listLayout(item, 4)
+		local top = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 16), LayoutOrder = 1 }, item)
+		txt("TextLabel", { Text = title, Font = GB, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Size = U2(0.72, 0, 1, 0) }, top)
+		if version ~= nil then
+			txt("TextLabel", { Text = "V" .. tostring(version), Font = GB, TextSize = 9, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.72, 0, 0, 0), Size = U2(0.28, 0, 1, 0) }, top)
+		end
+		if description ~= "" then
+			txt("TextLabel", { Text = description, TextColor3 = T.dim, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 2 }, item)
+		end
+		if #changes > 0 then
+			local changeText = {}
+			for _, change in ipairs(changes) do changeText[#changeText + 1] = "—  " .. tostring(change) end
+			txt("TextLabel", { Text = table.concat(changeText, "\n"), TextColor3 = T.txt, TextSize = 10, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 3 }, item)
+		end
+	end
+	return f
+end
+
 function M:_infoPanel(parent, order)
 	local f = new("Frame", { BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = order, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, parent)
 	corner(f, 14)
@@ -2551,7 +2599,9 @@ function M:_renderHome()
 		txt("TextLabel", { Text = "›", Font = GB, TextSize = 18, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(1, -12, 0, 0), AnchorPoint = V2(1, 0), Size = UDim2.fromOffset(20, 42) }, b)
 		b.Activated:Connect(function() safe(q.Callback) end)
 	end
-	local info = self:_infoPanel(lower, 2)
+	local changelog = self:_changelogPanel(lower, 2)
+	changelog.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
+	local info = self:_infoPanel(lower, 3)
 	info.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
 end
 
@@ -2581,32 +2631,6 @@ function M:_renderPlugins()
 	self:_pluginGrid(c, 2, list, 260, 176)
 end
 
-function M:_renderAbout()
-	local R = self._R
-	if not R or not R.about then return end
-	local c = freshContainer(R.about, 10)
-	sectionHeader(c, 0, "About")
-	local card = new("Frame", { BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = 1, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, c)
-	corner(card, 14)
-	stroke(card, T.border, 1, 0.3)
-	pad(card, 14, 14, 14, 14)
-	listLayout(card, 6)
-	txt("TextLabel", { Text = self.Title, Font = GB, TextSize = 18, Size = U2(1, 0, 0, 24), LayoutOrder = 1 }, card)
-	txt("TextLabel", { Text = "PreviewUI " .. M.Version, Font = GM, TextSize = 13, TextColor3 = T.accent, Size = U2(1, 0, 0, 18), LayoutOrder = 2 }, card)
-	local core = self._plugins and "Plugin Core: loaded" or ("Plugin Core: unavailable (" .. tostring(self._pluginLoadError) .. ")")
-	txt("TextLabel", { Text = core, TextSize = 12, TextColor3 = T.dim, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 3 }, card)
-	local missing = {}
-	for name in pairs(ICON_STATS.missing) do missing[#missing + 1] = name end
-	table.sort(missing)
-	txt("TextLabel", {
-		Text = string.format("Icons: %d resolved, %d missing%s", ICON_STATS.ok, #missing, #missing > 0 and (" (" .. table.concat(missing, ", ") .. ")") or ""),
-		TextSize = 12, TextColor3 = #missing > 0 and T.warn or T.dim, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 5,
-	}, card)
-	txt("TextLabel", {
-		Text = "Plugins add pages to the asset detail view and can register their own asset categories and Home shortcuts.",
-		TextSize = 12, TextColor3 = T.dim, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 4,
-	}, card)
-end
 
 --------------------------------------------------------------------
 -- assets page: chips + grid + detail
