@@ -2472,14 +2472,21 @@ function M:_changelogPanel(parent, order)
 	pad(f, 14, 14, 12, 14)
 	listLayout(f, 8)
 	local entries = type(self._opts.Changelog) == "table" and self._opts.Changelog or {}
-	local heading = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 22), LayoutOrder = 0 }, f)
-	txt("TextLabel", { Text = "Changelog", Font = GB, TextSize = 14, Size = U2(0.65, 0, 1, 0) }, heading)
-	txt("TextLabel", { Text = tostring(#entries) .. " RELEASES", Font = GB, TextSize = 9, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.65, 0, 0, 0), Size = U2(0.35, 0, 1, 0) }, heading)
+	local accent = new("Frame", { BackgroundColor3 = T.accent, BorderSizePixel = 0, Size = U2(1, 0, 0, 3), LayoutOrder = 0 }, f)
+	corner(accent, 2)
+	local heading = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 28), LayoutOrder = 1 }, f)
+	local mark = new("Frame", { BackgroundColor3 = T.accent, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.fromOffset(28, 28) }, heading)
+	corner(mark, 8)
+	local historyIcon = mkIcon(mark, "history", 15, T.accent)
+	historyIcon.Position = UDim2.fromOffset(6, 6)
+	txt("TextLabel", { Text = "RELEASE NOTES", Font = GB, TextSize = 9, TextColor3 = T.accent, Position = U2(0, 38, 0, 0), Size = U2(0.65, 0, 0, 11) }, heading)
+	txt("TextLabel", { Text = "Changelog", Font = GB, TextSize = 16, Position = U2(0, 38, 0, 10), Size = U2(0.65, 0, 0, 18) }, heading)
+	txt("TextLabel", { Text = tostring(#entries) .. " UPDATES", Font = GB, TextSize = 9, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.65, 0, 0, 5), Size = U2(0.35, 0, 0, 16) }, heading)
 	if #entries == 0 then
 		txt("TextLabel", { Text = "No updates yet.", TextColor3 = T.dim, TextSize = 12, TextWrapped = true, Size = U2(1, 0, 0, 20), LayoutOrder = 1 }, f)
 		return f
 	end
-	local list = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y, LayoutOrder = 1 }, f)
+	local list = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y, LayoutOrder = 2 }, f)
 	listLayout(list, 6)
 	for i, entry in ipairs(entries) do
 		local title, description, version, changes
@@ -2495,13 +2502,15 @@ function M:_changelogPanel(parent, order)
 		title = title ~= nil and tostring(title) or (version and ("Version " .. tostring(version)) or ("Update " .. tostring(i)))
 		description = description ~= nil and tostring(description) or ""
 		local item = new("Frame", { BackgroundColor3 = T.input, BorderSizePixel = 0, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y, LayoutOrder = i }, list)
-		corner(item, 9)
-		pad(item, 10, 10, 8, 8)
-		listLayout(item, 4)
-		local top = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 16), LayoutOrder = 1 }, item)
-		txt("TextLabel", { Text = title, Font = GB, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Size = U2(0.72, 0, 1, 0) }, top)
+		corner(item, 10)
+		pad(item, 12, 12, 9, 9)
+		listLayout(item, 5)
+		local top = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 19), LayoutOrder = 1 }, item)
+		local rail = new("Frame", { BackgroundColor3 = T.accent, BorderSizePixel = 0, Size = UDim2.fromOffset(3, 17) }, top)
+		corner(rail, 2)
+		txt("TextLabel", { Text = title, Font = GB, TextSize = 12, Position = U2(0, 10, 0, 0), TextTruncate = Enum.TextTruncate.AtEnd, Size = U2(0.7, -10, 1, 0) }, top)
 		if version ~= nil then
-			txt("TextLabel", { Text = "V" .. tostring(version), Font = GB, TextSize = 9, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.72, 0, 0, 0), Size = U2(0.28, 0, 1, 0) }, top)
+			txt("TextLabel", { Text = "VERSION  " .. tostring(version), Font = GB, TextSize = 8, TextColor3 = T.accent, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(0.7, 0, 0, 0), Size = U2(0.3, 0, 1, 0) }, top)
 		end
 		if description ~= "" then
 			txt("TextLabel", { Text = description, TextColor3 = T.dim, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 2 }, item)
@@ -2563,20 +2572,21 @@ function M:_renderHome()
 	mkButton(hero, { Text = "Browse assets", Icon = "box", Primary = true, Position = UDim2.new(0, 16, 1, -54), Size = UDim2.fromOffset(compact and 132 or 150, 40), Callback = function() self:_showPage("assets") end })
 	mkButton(hero, { Text = "Plugins", Icon = "blocks", Position = UDim2.new(0, compact and 158 or 176, 1, -54), Size = UDim2.fromOffset(compact and 96 or 120, 40), Callback = function() self:_showPage("plugins") end })
 
+	local changelog = self:_changelogPanel(c, 2)
 	local plugins = self:GetPlugins()
-	sectionHeader(c, 2, "Plugins", "See all", function() self:_showPage("plugins") end)
+	sectionHeader(c, 3, "Plugins", "See all", function() self:_showPage("plugins") end)
 	if #plugins == 0 then
 		txt("TextLabel", {
 			Text = self._pluginLoadError and ("Plugin Core unavailable: " .. self._pluginLoadError) or "No plugins in the registry yet.",
-			TextColor3 = T.dim, TextSize = 12, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 3,
+			TextColor3 = T.dim, TextSize = 12, TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, 0, 0, 0), LayoutOrder = 4,
 		}, c)
 	else
 		local shown = {}
 		for i = 1, math.min(#plugins, 4) do shown[i] = plugins[i] end
-		self:_pluginGrid(c, 3, shown, 240, 168)
+		self:_pluginGrid(c, 4, shown, 240, 168)
 	end
 
-	local lower = new("Frame", { BackgroundTransparency = 1, LayoutOrder = 4, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, c)
+	local lower = new("Frame", { BackgroundTransparency = 1, LayoutOrder = 5, Size = U2(1, 0, 0, 0), AutomaticSize = AUTO_Y }, c)
 	local wide = mode ~= "compact" and (self._Wm or 600) >= 640
 	listLayout(lower, 10, wide)
 	local quick = new("Frame", {
@@ -2599,9 +2609,7 @@ function M:_renderHome()
 		txt("TextLabel", { Text = "›", Font = GB, TextSize = 18, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(1, -12, 0, 0), AnchorPoint = V2(1, 0), Size = UDim2.fromOffset(20, 42) }, b)
 		b.Activated:Connect(function() safe(q.Callback) end)
 	end
-	local changelog = self:_changelogPanel(lower, 2)
-	changelog.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
-	local info = self:_infoPanel(lower, 3)
+	local info = self:_infoPanel(lower, 1)
 	info.Size = wide and U2(0.5, -5, 0, 0) or U2(1, 0, 0, 0)
 end
 
