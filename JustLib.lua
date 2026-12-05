@@ -9481,9 +9481,22 @@ function JL:Window(opts)
         local function pvApply() if JL._preview and JL._preview.ApplySettings then JL._preview:ApplySettings() end end
         addSwitch(pV, "Auto Rotate", "Spins the model on the Preview page. Drag to rotate by hand, scroll or pinch to zoom", "_pv_autorotate", true, function() pvApply() end)
         addSlider(pV, "Rotate Speed", "Degrees per second for Auto Rotate", "_pv_rotspeed", 40, 5, 180, 5, "°/s", function() pvApply() end)
+        addSwitch(pV, "Ground Disc", "Show the circular ground beneath previewed models", "_pv_ground", true, function() pvApply() end)
         addSlider(pV, "Card Size", "Minimum width of the cards in the grid", "_pv_card", 140, 100, 240, 10, "px", function() pvApply() end)
-        addSwitch(pV, "Animations", "Modal and asset card animations", "_pv_anim", true, function() end)
-        addSwitch(pV, "Remember Last Tab", "Reopens the Preview tab on the tab and page you used last", "_pv_remember", true, function() end)
+        addSwitch(pV, "Animations", "Modal and asset card animations", "_pv_anim", true, function() pvApply() end)
+        addSwitch(pV, "Remember Last Tab", "Reopens the Preview tab on the tab and page you used last", "_pv_remember", true, function() pvApply() end)
+        do
+            local _,ctrl = mkRow(pV, "Layout", "Choose how Preview UI adapts its navigation and content layout", 180)
+            local current = tostring(cfgGet("_pv_layout", "Auto"))
+            if current ~= "Compact" and current ~= "Wide" then current = "Auto" end
+            local seg = mkSegmented(ctrl, UDim2.new(0,0,0,0), UDim2.new(1,0,1,0), {"Auto","Compact","Wide"}, current, ACC, function(value)
+                cfgSet("_pv_layout", value)
+                pvApply()
+            end)
+            JL._registry["_pv_layout"] = {Set = function(_,value) seg.Set(value, true); cfgSet("_pv_layout", value); pvApply() end, Get = function() return cfgGet("_pv_layout", "Auto") end}
+            JL._noSave["_pv_layout"] = nil
+            resetters[#resetters + 1] = function() seg.Set("Auto", true); cfgSet("_pv_layout", "Auto"); pvApply() end
+        end
         addButton(pV, "Open Preview", "Creates the Preview tab if it does not exist and switches to it", "Open", false, function()
             if JL._preview then JL._preview:Open() else JL:Notify({Title = "Preview UI", Desc = "No Preview created. Use JL:Preview()", Type = "Warn", Duration = 3}) end
         end)
