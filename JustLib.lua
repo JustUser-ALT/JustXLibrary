@@ -5047,7 +5047,8 @@ local function loadPreviewModule(src)
     if type(src) == "string" then
         if src:match("^https?://") then
             how = "url"
-            local ok,r = pcall(function() return game:HttpGet(src) end)
+            local requestUrl = src .. (src:find("?", 1, true) and "&" or "?") .. "cb=" .. tostring(os.time())
+            local ok,r = pcall(function() return game:HttpGet(requestUrl) end)
             if ok then body = r else return nil, "download failed (" .. tostring(r) .. "). Check JL.PreviewSource: " .. src end
         elseif readfile then
             how = "file"
