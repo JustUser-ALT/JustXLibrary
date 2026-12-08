@@ -3500,7 +3500,7 @@ function M:_buildExplorerPage(parent, a)
 	end)
 	local function layout()
 		local w = body.AbsoluteSize.X
-		if w >= 620 then
+		if w >= 560 then
 			tree.Position, tree.Size = U2(0, 0, 0, 0), U2(0.48, -5, 1, 0)
 			previewPane.Position, previewPane.Size = U2(0.48, 5, 0, 0), U2(0.52, -5, 1, 0)
 		else
