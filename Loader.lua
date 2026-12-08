@@ -8,7 +8,8 @@ local SOURCE = "https://raw.githubusercontent.com/JustUser-ALT/JustXLibrary/main
 
 local function loadSource(url)
     assert(type(game.HttpGet) == "function", "HttpGet is not available in this environment")
-    local response = game:HttpGet(url, true)
+    local requestUrl = url .. "?cb=" .. tostring(os.time())
+    local response = game:HttpGet(requestUrl, true)
     assert(type(response) == "string" and #response > 0, "GitHub returned an empty response")
     local compiler = loadstring or (getgenv and getgenv().loadstring)
     assert(type(compiler) == "function", "loadstring is not available in this environment")
