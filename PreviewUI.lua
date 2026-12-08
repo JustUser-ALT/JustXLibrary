@@ -3419,26 +3419,33 @@ function M:_buildExplorerPage(parent, a)
 		end
 		local count, maxNodes, maxDepth = 0, 2500, 40
 		local q = string.lower(query)
-		local function hasMatch(inst)
-			if q == "" then return true end
-			local own = (tostring(inst.Name) .. " " .. tostring(inst.ClassName)):lower():find(q, 1, true) ~= nil
-			if own then return true end
-			for _, child in ipairs(getChildren(inst)) do
-				if hasMatch(child) then return true end
+		local keep = nil
+		if q ~= "" then
+			keep = {}
+			local stack, scanned = { root }, 0
+			while #stack > 0 and scanned < 10000 do
+				local inst = table.remove(stack)
+				scanned = scanned + 1
+				local hay = (tostring(inst.Name) .. " " .. tostring(inst.ClassName)):lower()
+				if hay:find(q, 1, true) then
+					local cur = inst
+					while cur do
+						keep[cur] = true
+						if cur == root then break end
+						local ok, par = pcall(function() return cur.Parent end)
+						if not ok then break end
+						cur = par
+					end
+				end
+				for _, child in ipairs(getChildren(inst)) do
+					stack[#stack + 1] = child
+				end
 			end
-			return false
 		end
 		local function addNode(inst, depth)
 			if dead or count >= maxNodes then return end
+			if keep and not keep[inst] then return end
 			local children = getChildren(inst)
-			local ownMatch = q == "" or (tostring(inst.Name) .. " " .. tostring(inst.ClassName)):lower():find(q, 1, true) ~= nil
-			local childMatches = false
-			if q ~= "" and depth < maxDepth then
-				for _, child in ipairs(children) do
-					if hasMatch(child) then childMatches = true; break end
-				end
-			end
-			if q ~= "" and not ownMatch and not childMatches then return end
 			count = count + 1
 			local row = new("Frame", {
 				BackgroundColor3 = inst == selected and T.cardHi or T.card,
@@ -3447,7 +3454,7 @@ function M:_buildExplorerPage(parent, a)
 			}, treeList)
 			corner(row, 5)
 			local hasKids = #children > 0
-			local isOpen = expanded[inst] == true or q ~= ""
+			local isOpen = expanded[inst] == true or (keep ~= nil)
 			local arrow = txt("TextButton", {
 				Text = hasKids and (isOpen and "▾" or "▸") or "·",
 				TextColor3 = hasKids and T.dim or T.border, TextSize = 14, Font = GM,
