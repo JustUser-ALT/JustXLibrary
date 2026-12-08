@@ -52,7 +52,7 @@ local B, C, ACCENTS, T -- bridge, bridge colors, accents, resolved theme
 
 local M = {}
 M.__index = M
-M.Version = "4.1"
+M.Version = "4.2"
 
 --------------------------------------------------------------------
 -- helpers
