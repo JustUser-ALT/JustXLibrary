@@ -3187,7 +3187,7 @@ function M:_pagesFor(asset)
 		{ id = "preview", name = "Preview", icon = "box", build = function(parent, a) return self:_buildPreviewPage(parent, a) end },
 		{ id = "controls", name = n > 0 and ("Controls  " .. n) or "Controls", icon = "sliders-horizontal",
 			build = function(parent, a) return self:_buildControlsPage(parent, a) end },
-		{ id = "explorer", name = "Explorer", icon = "network", custom = true,
+		{ id = "explorer", name = "Explorer", icon = "network",
 			build = function(parent, a) return self:_buildExplorerPage(parent, a) end },
 		{ id = "info", name = "Info", icon = "info", build = function(parent, a) return self:_buildInfoPage(parent, a) end },
 	}
