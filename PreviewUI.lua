@@ -3467,13 +3467,29 @@ function M:_buildExplorerPage(parent, a)
 				expanded[inst] = not expanded[inst]
 				refreshTree()
 			end)
+			local function nodeIcon(object)
+				if object == game then return "network" end
+				if object:IsA("Folder") then return "folder" end
+				if object:IsA("Model") then return "box" end
+				if object:IsA("BasePart") then return "cuboid" end
+				if object:IsA("LuaSourceContainer") then return "code" end
+				if object:IsA("LayerCollector") or object:IsA("GuiObject") then return "image" end
+				if object:IsA("Sound") then return "volume-2" end
+				if object:IsA("ValueBase") then return "tag" end
+				if object:IsA("Camera") then return "eye" end
+				if object:IsA("Light") then return "lightbulb" end
+				if object:IsA("Tool") then return "zap" end
+				return "box"
+			end
+			local nodeIc = mkIcon(row, nodeIcon(inst), 14, inst == selected and T.accent or T.dim)
+			nodeIc.Position = UDim2.fromOffset(27 + depth * 13, 5)
 			local label = txt("TextButton", {
 				Text = tostring(inst.Name) .. "  ·  " .. tostring(inst.ClassName),
 				TextColor3 = inst == selected and T.txt or T.dim, TextSize = 11,
 				Font = inst == selected and GM or G,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				Position = UDim2.fromOffset(26 + depth * 13, 0),
-				Size = U2(1, -(32 + depth * 13), 1, 0),
+				Position = UDim2.fromOffset(47 + depth * 13, 0),
+				Size = U2(1, -(53 + depth * 13), 1, 0),
 			}, row)
 			label.Activated:Connect(function()
 				selected = inst
