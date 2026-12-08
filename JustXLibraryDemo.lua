@@ -4,7 +4,8 @@
 local SOURCE = "https://raw.githubusercontent.com/JustUser-ALT/JustXLibrary/main/JustLib.lua"
 
 local ok, JustLib = pcall(function()
-    return loadstring(game:HttpGet(SOURCE, true))()
+    local url = SOURCE .. "?cb=" .. tostring(os.time())
+    return loadstring(game:HttpGet(url, true))()
 end)
 if not ok or type(JustLib) ~= "table" then
     warn("[JustX Demo] Failed to load JustXLibrary: " .. tostring(JustLib))
