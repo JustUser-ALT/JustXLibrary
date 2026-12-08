@@ -3187,6 +3187,8 @@ function M:_pagesFor(asset)
 		{ id = "preview", name = "Preview", icon = "box", build = function(parent, a) return self:_buildPreviewPage(parent, a) end },
 		{ id = "controls", name = n > 0 and ("Controls  " .. n) or "Controls", icon = "sliders-horizontal",
 			build = function(parent, a) return self:_buildControlsPage(parent, a) end },
+		{ id = "explorer", name = "Explorer", icon = "network", custom = true,
+			build = function(parent, a) return self:_buildExplorerPage(parent, a) end },
 		{ id = "info", name = "Info", icon = "info", build = function(parent, a) return self:_buildInfoPage(parent, a) end },
 	}
 	for _, p in ipairs(self._pages) do
@@ -3281,6 +3283,233 @@ function M:_showDetailPage(id)
 	else
 		warn("[PreviewUI] page '" .. tostring(page.name) .. "' failed: " .. tostring(cleanup))
 		txt("TextLabel", { Text = "This page failed to load.", TextColor3 = T.dim, TextSize = 12, Size = U2(1, 0, 0, 30) }, pr)
+	end
+end
+
+function M:_buildExplorerPage(parent, a)
+	-- Dex++-inspired, read-only hierarchy browser adapted to the Preview UI.
+	local root = typeof(a.Model) == "Instance" and a.Model or game
+	local rootMode = root == game and "game" or "asset"
+	local expanded = setmetatable({}, { __mode = "k" })
+	local selected = root
+	expanded[root] = true
+	local activeViewport, dead = nil, false
+	local connections = {}
+	local query = ""
+
+	local shell = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 1, 0) }, parent)
+	local top = new("Frame", { BackgroundTransparency = 1, Size = U2(1, 0, 0, 38) }, shell)
+	local function actionButton(label, x, width, callback)
+		local b = txt("TextButton", {
+			BackgroundColor3 = T.card, Text = label, TextColor3 = T.dim, Font = GM, TextSize = 11,
+			Position = UDim2.fromOffset(x, 3), Size = U2(0, width, 0, 30),
+		}, top)
+		corner(b, 8)
+		b.Activated:Connect(callback)
+		return b
+	end
+	local assetBtn, gameBtn
+	local search
+	local refreshTree, updateObjectPreview
+	local function setRoot(mode)
+		rootMode = mode
+		root = mode == "asset" and typeof(a.Model) == "Instance" and a.Model or game
+		selected = root
+		expanded = setmetatable({}, { __mode = "k" })
+		expanded[root] = true
+		query = ""
+		search.Text = ""
+		assetBtn.BackgroundColor3 = mode == "asset" and T.cardHi or T.card
+		gameBtn.BackgroundColor3 = mode == "game" and T.cardHi or T.card
+		refreshTree()
+		updateObjectPreview()
+	end
+	assetBtn = actionButton("Asset", 0, 58, function()
+		if typeof(a.Model) == "Instance" then setRoot("asset") end
+	end)
+	gameBtn = actionButton("Game", 64, 58, function() setRoot("game") end)
+	actionButton("↻", 128, 34, function()
+		refreshTree()
+		updateObjectPreview()
+	end)
+	assetBtn.BackgroundColor3 = rootMode == "asset" and T.cardHi or T.card
+	gameBtn.BackgroundColor3 = rootMode == "game" and T.cardHi or T.card
+	assetBtn.TextColor3 = T.txt
+	gameBtn.TextColor3 = T.txt
+
+	search = txt("TextBox", {
+		BackgroundColor3 = T.card, PlaceholderText = "Search instances…", Text = "",
+		TextColor3 = T.txt, PlaceholderColor3 = T.dim, ClearTextOnFocus = false,
+		Position = UDim2.fromOffset(170, 3), Size = U2(1, -170, 0, 30),
+	}, top)
+	corner(search, 8)
+	pad(search, 10, 8, 0, 0)
+
+	local body = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 42), Size = U2(1, 0, 1, -42) }, shell)
+	local tree = new("ScrollingFrame", {
+		BackgroundColor3 = T.panel, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+		CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y, ScrollBarThickness = 3,
+		ScrollBarImageColor3 = T.dim,
+	}, body)
+	corner(tree, 10)
+	local treeList = new("Frame", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = U2(1, -8, 0, 0),
+		AutomaticSize = AUTO_Y,
+	}, tree)
+	listLayout(treeList, 1)
+	local previewPane = new("Frame", { BackgroundTransparency = 1 }, body)
+	local previewTitle = txt("TextLabel", {
+		Text = "SELECTED OBJECT", Font = GB, TextSize = 10, TextColor3 = T.dim,
+		Position = UDim2.fromOffset(8, 0), Size = U2(1, -16, 0, 22),
+	}, previewPane)
+	local previewSlot = new("Frame", {
+		BackgroundColor3 = T.panel, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 24), Size = U2(1, 0, 1, -24), ClipsDescendants = true,
+	}, previewPane)
+	corner(previewSlot, 10)
+
+	local function getChildren(inst)
+		local ok, children = pcall(function() return inst:GetChildren() end)
+		if not ok then return {} end
+		table.sort(children, function(x, y)
+			local xn, yn = tostring(x.Name), tostring(y.Name)
+			if xn == yn then return tostring(x.ClassName) < tostring(y.ClassName) end
+			return xn:lower() < yn:lower()
+		end)
+		return children
+	end
+	local function destroyViewport()
+		if activeViewport then
+			pcall(function() activeViewport:Destroy() end)
+			activeViewport = nil
+		end
+		for _, ch in ipairs(previewSlot:GetChildren()) do ch:Destroy() end
+	end
+	updateObjectPreview = function()
+		destroyViewport()
+		if not selected or (selected ~= game and not selected.Parent) then
+			previewTitle.Text = "OBJECT NO LONGER AVAILABLE"
+			return
+		end
+		previewTitle.Text = tostring(selected.Name) .. "  ·  " .. tostring(selected.ClassName)
+		if selected:IsA("Model") or selected:IsA("BasePart") then
+			local proxy = { Name = selected.Name, Model = selected }
+			local ok, viewport = pcall(function()
+				return self:CreateViewport(previewSlot, proxy, { Ground = false, Toolbar = true })
+			end)
+			if ok then
+				activeViewport = viewport
+			else
+				txt("TextLabel", {
+					Text = "Could not render this object.", TextColor3 = T.dim, TextSize = 12,
+					Size = U2(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
+				}, previewSlot)
+			end
+		else
+			txt("TextLabel", {
+				Text = "No 3D preview for " .. tostring(selected.ClassName) .. ".",
+				TextColor3 = T.dim, TextSize = 12, TextWrapped = true,
+				Size = U2(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
+			}, previewSlot)
+		end
+	end
+	refreshTree = function()
+		for _, ch in ipairs(treeList:GetChildren()) do
+			if not ch:IsA("UIListLayout") then ch:Destroy() end
+		end
+		local count, maxNodes, maxDepth = 0, 2500, 40
+		local q = string.lower(query)
+		local function hasMatch(inst)
+			if q == "" then return true end
+			local own = (tostring(inst.Name) .. " " .. tostring(inst.ClassName)):lower():find(q, 1, true) ~= nil
+			if own then return true end
+			for _, child in ipairs(getChildren(inst)) do
+				if hasMatch(child) then return true end
+			end
+			return false
+		end
+		local function addNode(inst, depth)
+			if dead or count >= maxNodes then return end
+			local children = getChildren(inst)
+			local ownMatch = q == "" or (tostring(inst.Name) .. " " .. tostring(inst.ClassName)):lower():find(q, 1, true) ~= nil
+			local childMatches = false
+			if q ~= "" and depth < maxDepth then
+				for _, child in ipairs(children) do
+					if hasMatch(child) then childMatches = true; break end
+				end
+			end
+			if q ~= "" and not ownMatch and not childMatches then return end
+			count = count + 1
+			local row = new("Frame", {
+				BackgroundColor3 = inst == selected and T.cardHi or T.card,
+				BackgroundTransparency = inst == selected and 0 or 0.35,
+				Size = U2(1, 0, 0, 24), LayoutOrder = count,
+			}, treeList)
+			corner(row, 5)
+			local hasKids = #children > 0
+			local isOpen = expanded[inst] == true or q ~= ""
+			local arrow = txt("TextButton", {
+				Text = hasKids and (isOpen and "▾" or "▸") or "·",
+				TextColor3 = hasKids and T.dim or T.border, TextSize = 14, Font = GM,
+				Position = UDim2.fromOffset(4 + depth * 13, 0), Size = U2(0, 20, 1, 0),
+			}, row)
+			arrow.Activated:Connect(function()
+				if not hasKids then return end
+				expanded[inst] = not expanded[inst]
+				refreshTree()
+			end)
+			local label = txt("TextButton", {
+				Text = tostring(inst.Name) .. "  ·  " .. tostring(inst.ClassName),
+				TextColor3 = inst == selected and T.txt or T.dim, TextSize = 11,
+				Font = inst == selected and GM or G,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Position = UDim2.fromOffset(26 + depth * 13, 0),
+				Size = U2(1, -(32 + depth * 13), 1, 0),
+			}, row)
+			label.Activated:Connect(function()
+				selected = inst
+				refreshTree()
+				updateObjectPreview()
+			end)
+			if isOpen and depth < maxDepth then
+				for _, child in ipairs(children) do
+					if count >= maxNodes then break end
+					addNode(child, depth + 1)
+				end
+			end
+		end
+		addNode(root, 0)
+		if count >= maxNodes then
+			txt("TextLabel", {
+				Text = "Tree limited to " .. tostring(maxNodes) .. " visible objects. Collapse branches or search to narrow it down.",
+				TextColor3 = T.dim, TextSize = 10, TextWrapped = true, Size = U2(1, -8, 0, 34),
+			}, treeList)
+		end
+	end
+
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		query = search.Text or ""
+		refreshTree()
+	end)
+	local function layout()
+		local w = body.AbsoluteSize.X
+		if w >= 620 then
+			tree.Position, tree.Size = U2(0, 0, 0, 0), U2(0.48, -5, 1, 0)
+			previewPane.Position, previewPane.Size = U2(0.48, 5, 0, 0), U2(0.52, -5, 1, 0)
+		else
+			tree.Position, tree.Size = U2(0, 0, 0, 0), U2(1, 0, 0.56, -5)
+			previewPane.Position, previewPane.Size = U2(0, 0, 0.56, 5), U2(1, 0, 0.44, -5)
+		end
+	end
+	table.insert(connections, body:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+	layout()
+	refreshTree()
+	updateObjectPreview()
+
+	return function()
+		dead = true
+		for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+		destroyViewport()
 	end
 end
 
