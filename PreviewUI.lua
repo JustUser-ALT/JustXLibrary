@@ -1462,7 +1462,7 @@ function M:CreateViewport(parent, asset, o)
 		autoBtn, autoIcon = obj:AddButton("rotate-3d", function() obj:SetAutoRotate(not auto) end)
 		paintAuto()
 		if o.OnFullscreen then
-			obj:AddButton("maximize-2", o.OnFullscreen)
+			obj:AddButton("maximize-2", function() safe(o.OnFullscreen, obj, holder) end)
 		end
 	end
 	if o.Hint ~= false and st then
@@ -1770,6 +1770,7 @@ function M:_teardown(removeTab)
 	end
 	-- Closing a tab keeps the tab frame for reuse. Destroy the previous page
 	-- content too, otherwise reopening Preview stacks another PvRoot on top.
+	if self._explorerCleanup then pcall(self._explorerCleanup); self._explorerCleanup = nil end
 	if self._ui then
 		pcall(function() self._ui:Destroy() end)
 	end
@@ -1945,6 +1946,7 @@ local NAV = {
 	{ id = "home", name = "Home", icon = "house" },
 	{ id = "assets", name = "Assets", icon = "box" },
 	{ id = "plugins", name = "Plugins", icon = "blocks" },
+	{ id = "explorer", name = "Explorer", icon = "network" },
 }
 
 function M:_layout()
@@ -2000,6 +2002,7 @@ end
 function M:_construct()
 	if self._ui then
 		self:_cleanupPage()
+		if self._explorerCleanup then pcall(self._explorerCleanup); self._explorerCleanup = nil end
 		self._ui:Destroy()
 	end
 	self._thumbQueue = {}
@@ -2120,8 +2123,9 @@ function M:_construct()
 		R.pageFrames[id] = sf
 		return sf
 	end
-	R.home, R.plugins = scrollPage("home"), scrollPage("plugins")
+	R.home, R.plugins, R.explorer = scrollPage("home"), scrollPage("plugins"), scrollPage("explorer")
 	self:_constructAssets(R)
+	self._explorerCleanup = self:_buildExplorerPage(R.explorer, { Name = "Game" })
 
 	R.overlay = new("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = U2(1, 0, 1, 0), ZIndex = 50, Visible = false }, ui)
 
@@ -2216,7 +2220,7 @@ function M:_showPage(id)
 		pf.Position = U2(0, 0, 0, 14)
 		tw(pf, { Position = U2(0, 0, 0, 0) }, 0.28, QUINT)
 	end
-	R.search.PlaceholderText = id == "plugins" and "Search plugins…" or "Search assets…"
+	R.search.PlaceholderText = id == "plugins" and "Search plugins…" or (id == "explorer" and "Explorer has its own search…" or "Search assets…")
 	if changed then
 		self:_renderCurrent()
 		if S("remember", true) then
@@ -2244,7 +2248,7 @@ function M:_onSearch()
 	end
 	if self._pageId == "plugins" then
 		self:_renderPlugins()
-	else
+	elseif self._pageId ~= "explorer" then
 		self:_applyFilter()
 	end
 end
@@ -3187,8 +3191,6 @@ function M:_pagesFor(asset)
 		{ id = "preview", name = "Preview", icon = "box", build = function(parent, a) return self:_buildPreviewPage(parent, a) end },
 		{ id = "controls", name = n > 0 and ("Controls  " .. n) or "Controls", icon = "sliders-horizontal",
 			build = function(parent, a) return self:_buildControlsPage(parent, a) end },
-		{ id = "explorer", name = "Explorer", icon = "network",
-			build = function(parent, a) return self:_buildExplorerPage(parent, a) end },
 		{ id = "info", name = "Info", icon = "info", build = function(parent, a) return self:_buildInfoPage(parent, a) end },
 	}
 	for _, p in ipairs(self._pages) do
@@ -3571,40 +3573,156 @@ function M:_buildPreviewPage(parent, a)
 	local previewable = hasPreview(a)
 	local list = self:_controlsFor(a)
 	local pair = (self._detailW or 400) >= 420
-	local full, viewport = false, nil
+	local full, viewport, fullLayer = false, nil, nil
+	local originalParent, originalPosition, originalSize = nil, nil, nil
+	local relayout
 	local scroll = new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = U2(0, 0, 0, 0), AutomaticCanvasSize = AUTO_Y,
 		ScrollBarThickness = 3, ScrollBarImageColor3 = T.dim,
 	}, parent)
 	local cl = new("Frame", { BackgroundTransparency = 1, Size = U2(1, -6, 0, 0), AutomaticSize = AUTO_Y }, scroll)
-	listLayout(cl, 6)
-	local function relayout()
-		local frac = #list > 0 and 0.56 or 1
+	listLayout(cl, 8)
+
+	local function closeFullscreen()
+		if not full then return end
+		full = false
+		if viewport and viewport.Frame and originalParent and originalParent.Parent then
+			viewport.Frame.Parent = originalParent
+			viewport.Frame.Position, viewport.Frame.Size = originalPosition, originalSize
+			zAll(viewport.Frame, 1)
+		end
+		if fullLayer then
+			fullLayer:Destroy()
+			fullLayer = nil
+		end
+	end
+
+	local function toggleFullscreen()
+		if not viewport or not viewport.Frame then return end
+		if full then
+			closeFullscreen()
+			if relayout then relayout() end
+			return
+		end
+		local host = self._ui
+		if not host or not host.Parent then return end
+		originalParent = viewport.Frame.Parent
+		originalPosition, originalSize = viewport.Frame.Position, viewport.Frame.Size
+		fullLayer = new("Frame", {
+			Name = "PreviewFullscreen", BackgroundColor3 = T.bg, BorderSizePixel = 0,
+			Size = U2(1, 0, 1, 0), ZIndex = 80,
+		}, host)
+		zAll(fullLayer, 80)
+		local header = new("Frame", {
+			BackgroundColor3 = T.panel, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 10),
+			Size = U2(1, -20, 0, 38), ZIndex = 81,
+		}, fullLayer)
+		corner(header, 10)
+		txt("TextLabel", {
+			Text = tostring(a.Name or "Preview"), Font = GB, TextSize = 13, TextColor3 = T.txt,
+			Position = UDim2.fromOffset(12, 0), Size = U2(1, -62, 1, 0), ZIndex = 82,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		}, header)
+		local close = mkIconButton(header, "x", 30, function()
+			closeFullscreen()
+			if relayout then relayout() end
+		end, T.card)
+		close.AnchorPoint, close.Position = V2(1, 0.5), U2(1, -4, 0.5, 0)
+		zAll(close, 83)
+		viewport.Frame.Parent = fullLayer
+		viewport.Frame.Position = UDim2.fromOffset(10, 56)
+		viewport.Frame.Size = U2(1, -20, 1, -66)
+		zAll(viewport.Frame, 82)
+		full = true
+	end
+
+	relayout = function()
+		local frac = (previewable or #list > 0) and 0.62 or 1
 		if viewport then
-			viewport.Frame.Size = full and U2(1, 0, 1, 0) or U2(1, 0, frac, #list > 0 and -4 or 0)
+			if not full then
+				viewport.Frame.Position = U2(0, 0, 0, 0)
+				viewport.Frame.Size = U2(1, 0, frac, -4)
+			end
 			scroll.Position, scroll.Size = U2(0, 0, frac, 4), U2(1, -8, 1 - frac, -4)
-			scroll.Visible = not full and #list > 0
+			scroll.Visible = not full
 		else
 			scroll.Position, scroll.Size, scroll.Visible = U2(0, 0, 0, 0), U2(1, -8, 1, 0), true
 		end
 	end
+
 	if previewable then
-		viewport = self:CreateViewport(parent, a, { OnFullscreen = function() full = not full; relayout() end })
+		viewport = self:CreateViewport(parent, a, { OnFullscreen = toggleFullscreen })
 	end
-	if #list == 0 then
+
+	-- Technical overview alongside the visual preview.
+	txt("TextLabel", {
+		Text = "MODEL OVERVIEW", Font = GB, TextSize = 10, TextColor3 = T.accent,
+		Size = U2(1, 0, 0, 16), LayoutOrder = 1,
+	}, cl)
+	local statRow = new("Frame", {
+		BackgroundTransparency = 1, Size = U2(1, 0, 0, 48), LayoutOrder = 2,
+	}, cl)
+	listLayout(statRow, 6, true)
+	local function statCard(label, value, order)
+		local card = new("Frame", {
+			BackgroundColor3 = T.panel, BorderSizePixel = 0, Size = U2(1/3, -4, 1, 0), LayoutOrder = order,
+		}, statRow)
+		corner(card, 8)
 		txt("TextLabel", {
-			Text = previewable and "No controls yet. Add some with Asset:Toggle(...) or install the Studio plugin for lighting controls."
-				or "No preview available for this asset.",
-			TextColor3 = T.dim, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center,
-			Size = U2(1, 0, 0, 44),
+			Text = tostring(value), Font = GB, TextSize = 13, TextColor3 = T.txt,
+			Position = UDim2.fromOffset(8, 5), Size = U2(1, -16, 0, 18),
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		}, card)
+		txt("TextLabel", {
+			Text = label, TextSize = 9, TextColor3 = T.dim,
+			Position = UDim2.fromOffset(8, 25), Size = U2(1, -16, 0, 14),
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, card)
+	end
+	local model = viewport and viewport.Model
+	local partCount, meshCount, dimensions = 0, 0, "—"
+	if model then
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				partCount = partCount + 1
+				if d:IsA("MeshPart") then meshCount = meshCount + 1 end
+			end
+		end
+		local okBox, _, size = pcall(function() return model:GetBoundingBox() end)
+		if okBox and size then dimensions = string.format("%.1f × %.1f × %.1f", size.X, size.Y, size.Z) end
+	elseif typeof(a.Model) == "Instance" and a.Model:IsA("BasePart") then
+		partCount = 1
+	end
+	statCard("PARTS", partCount, 1)
+	statCard("MESH PARTS", meshCount, 2)
+	statCard("BOUNDS", dimensions, 3)
+
+	if a.Description and tostring(a.Description) ~= "" then
+		txt("TextLabel", {
+			Text = tostring(a.Description), TextSize = 11, TextColor3 = T.dim, TextWrapped = true,
+			AutomaticSize = AUTO_Y, Size = U2(1, -4, 0, 0), LayoutOrder = 3,
 		}, cl)
 	end
-	renderControls(cl, list, pair)
+	if type(a.Tags) == "table" and #a.Tags > 0 then
+		local tags = {}
+		for _, tag in ipairs(a.Tags) do tags[#tags + 1] = tostring(tag) end
+		txt("TextLabel", {
+			Text = "TAGS  ·  " .. table.concat(tags, "  /  "), TextSize = 10, TextColor3 = T.dim,
+			TextWrapped = true, AutomaticSize = AUTO_Y, Size = U2(1, -4, 0, 0), LayoutOrder = 4,
+		}, cl)
+	end
+	if #list > 0 then
+		txt("TextLabel", {
+			Text = "CONTROLS", Font = GB, TextSize = 10, TextColor3 = T.accent,
+			Size = U2(1, 0, 0, 16), LayoutOrder = 5,
+		}, cl)
+		renderControls(cl, list, pair)
+	end
 	relayout()
 	return function()
-		if viewport then
-			viewport:Destroy()
-		end
+		if full then closeFullscreen() end
+		if fullLayer then fullLayer:Destroy(); fullLayer = nil end
+		if viewport then viewport:Destroy() end
 	end
 end
 
